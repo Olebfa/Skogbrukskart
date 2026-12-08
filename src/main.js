@@ -432,6 +432,7 @@ function renderFeilsoking() {
       ),
     );
   }
+  linjer.unshift(el('li', {}, el('strong', {}, 'Versjon: '), __VERSJON__));
   return el('details', { class: 'feilsoking' }, el('summary', {}, 'Feilsøking'), el('ul', { class: 'liten' }, linjer));
 }
 

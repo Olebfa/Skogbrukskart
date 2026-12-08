@@ -1,0 +1,28 @@
+name: Lag utgivelse
+
+# Når en versjonstagg (f.eks. v0.2.0) sendes til GitHub, lages en utgivelse
+# med teksten for den versjonen fra CHANGELOG.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  utgivelse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hent teksten for versjonen fra CHANGELOG.md
+        run: |
+          versjon="${GITHUB_REF_NAME#v}"
+          awk -v v="$versjon" '
+            /^## \[/ { if (inne) exit; if (index($0, "[" v "]")) { inne=1; next } }
+            inne { print }
+          ' CHANGELOG.md > notater.md
+          cat notater.md
+      - name: Lag utgivelse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notater.md

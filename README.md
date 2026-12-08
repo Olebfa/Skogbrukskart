@@ -5,7 +5,7 @@ på iPhone (PWA). Den bruker åpne karttjenester fra NIBIO (det samme som ligger
 Kilden) og Kartverket.
 
 ## Funksjoner
-- Bakgrunnskart fra Kartverket: topografisk kart, gråtone og flyfoto (Norge i bilder)
+- Bakgrunnskart: topografisk kart og gråtone fra Kartverket, flyfoto fra Esri World Imagery
 - Kartlag fra NIBIO, gruppert som Jordbruk / Skog / Eiendom: AR5, jordsmonn,
   dyrkbar jord, SR16, MiS og eiendomsgrenser fra matrikkelen
 - Lagoversikten hentes direkte fra tjenestene, så alle lagene deres kan velges
@@ -33,6 +33,15 @@ npm run build    # bygger til dist/
 Hver gang noe sendes til `main`, publiseres appen automatisk til GitHub Pages
 via `.github/workflows/deploy.yml`.
 
+## Versjoner og utgivelser
+- Planlagte versjoner ligger som [milepæler](https://github.com/Olebfa/Skogbrukskart/milestones),
+  og hver funksjon er en [sak (issue)](https://github.com/Olebfa/Skogbrukskart/issues).
+- Endringer føres i [CHANGELOG.md](CHANGELOG.md) under «Ikke utgitt».
+- Ved utgivelse: flytt punktene til en ny versjonsseksjon, oppdater `version` i
+  `package.json`, og send en tagg (`git tag v0.2.0 && git push origin v0.2.0`).
+  Da lages en [utgivelse](https://github.com/Olebfa/Skogbrukskart/releases) automatisk.
+- Versjonsnummeret vises under «Feilsøking» nederst i lagpanelet.
+
 ## Kilder og lisens for data
-Kartdata: © Kartverket, © NIBIO, © Norge i bilder. De fleste datasettene er åpne
+Kartdata: © Kartverket, © NIBIO, flyfoto © Esri m.fl. De fleste datasettene er åpne
 (NLOD eller CC BY 4.0) og krever kildehenvisning, som appen viser nede til høyre.
