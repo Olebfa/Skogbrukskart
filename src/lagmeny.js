@@ -1,5 +1,5 @@
 // Lagmenyen: faner for bakgrunn, kartlag (med søk og grupper) og aktive lag.
-import { BAKGRUNNSKART, GRUPPER, TJENESTER } from './kilder.js';
+import { BAKGRUNNSKART, GRUPPER, TJENESTER, tjenesteForLag } from './kilder.js';
 import { $, el, tilstand } from './felles.js';
 import { velgBakgrunn, bakgrunnStatus } from './kart.js';
 import { capsData, capsFeil, tjenesteStatus, lastLagoversikter, tomLagoversikter } from './wms.js';
@@ -33,7 +33,8 @@ function lagForTjeneste(t) {
   const sammeAdresse = TJENESTER.filter((u) => u.url === t.url);
   if (sammeAdresse[0] !== t) return { forslag, ovrige: [] };
   const brukt = new Set(sammeAdresse.flatMap((u) => u.forslag.map((f) => f.lag)));
-  const ovrige = (caps?.lag || []).filter((l) => !brukt.has(l.lag)).map((l) => ({ lag: l.lag, navn: l.navn }));
+  const skjult = new Set(sammeAdresse.flatMap((u) => u.skjul || []));
+  const ovrige = (caps?.lag || []).filter((l) => !brukt.has(l.lag) && !skjult.has(l.lag) && !l.rot).map((l) => ({ lag: l.lag, navn: l.navn }));
   return { forslag, ovrige };
 }
 
@@ -252,7 +253,7 @@ function renderAktive() {
     {},
     el('p', { class: 'liten dempet' }, 'Øverste lag i listen tegnes øverst i kartet.'),
     liste.map((a, i) => {
-      const t = kartlag.tjenesteFor(a.url);
+      const t = tjenesteForLag(a.url, a.lag);
       const forklaring = el('img', { class: 'tegnforklaring', alt: 'Tegnforklaring', loading: 'lazy', src: kartlag.tegnforklaringUrl(a) });
       const forklaringBoks = el('details', { class: 'forklaring' }, el('summary', {}, 'Tegnforklaring'), forklaring);
       forklaring.onerror = () => forklaringBoks.remove();
@@ -303,6 +304,16 @@ function renderAktive() {
 
 function renderFeilsoking() {
   const linjer = [el('li', {}, el('strong', {}, 'Versjon: '), __VERSJON__)];
+  const html = document.documentElement;
+  linjer.push(
+    el(
+      'li',
+      {},
+      el('strong', {}, 'Skjerm: '),
+      `${html.classList.contains('frittstaende') ? 'web-app' : 'nettleser'}, vindu ${innerWidth}×${innerHeight}, skjerm ${screen.width}×${screen.height}, ` +
+        `appflate ${Math.round(document.body.getBoundingClientRect().height)} px, --apphoyde ${html.style.getPropertyValue('--apphoyde') || '–'}`,
+    ),
+  );
   for (const b of BAKGRUNNSKART) if (bakgrunnStatus[b.id]) linjer.push(el('li', {}, el('strong', {}, b.navn + ': '), bakgrunnStatus[b.id]));
   const sett = new Set();
   for (const t of TJENESTER) {

@@ -25,11 +25,14 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow: hidden; overscroll-behavior: none; }
+/* Kartfarge bak alt, så et eventuelt mellomrom nederst ikke blir hvitt */
+html { background: #dde3dc; }
+@media (prefers-color-scheme: dark) { html { background: #1c1c1e; } }
 /* Hele appen ligger i body, som dekker hele skjermen. I web-app-modus på
    iPhone (fra hjemskjermen) er 100dvh for lav med gjennomsiktig statuslinje,
    så der brukes 100vh. */
 body { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; }
-html.frittstaende body { height: 100vh; }
+html.frittstaende body { height: 100vh; height: var(--apphoyde, 100vh); }
 body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #kart { position: absolute; inset: 0; background: #dde3dc; touch-action: none; }
 #kart * { touch-action: none; }
@@ -75,7 +78,7 @@ input { -webkit-user-select: text; user-select: text; }
 .panel {
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  max-height: 70vh;
+  max-height: calc(100% - var(--topp) - 16px);
   background: var(--bakgrunn);
   border-radius: 18px 18px 0 0;
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.25);
@@ -94,8 +97,13 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .panel h2 { margin: 0; font-size: 18px; }
 .panel h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dempet); }
-.panel { height: 45%; }
+.panel { height: 50%; }
 #lagpanel { height: 62%; }
+/* Mens man tegner: bare tall og knapper, så mest mulig av kartet er synlig */
+.panel.kompakt { height: auto !important; }
+.panel.kompakt .tegnehjelp { display: none; }
+.panel.kompakt .panel-innhold { padding-bottom: 10px; }
+.panel { transition: height 0.2s ease; }
 .panel.dras { transition: none; }
 .panel-topp { position: relative; touch-action: none; cursor: grab; }
 .handtak {
@@ -304,3 +312,4 @@ form input {
 .profil .korsprikk { fill: var(--aksent); stroke: var(--bakgrunn); stroke-width: 2; }
 .tabellvisning { margin-top: 8px; }
 button { touch-action: manipulation; }
+.panel.kompakt .stort-tall { font-size: 22px; }

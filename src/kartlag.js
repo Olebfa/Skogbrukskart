@@ -2,7 +2,7 @@
 import TileLayer from 'ol/layer/Tile.js';
 import TileWMS from 'ol/source/TileWMS.js';
 
-import { TJENESTER } from './kilder.js';
+import { TJENESTER, lagnavn } from './kilder.js';
 import { tilstand, lagre, melding } from './felles.js';
 import { map } from './kart.js';
 import { hentLagoversikt, velgProjeksjon, capsData } from './wms.js';
@@ -117,5 +117,7 @@ export function tegnforklaringUrl(a) {
 }
 
 export function lastAktiveLag() {
+  // Oppdater navn på lagrede lag hvis de har fått nye navn i kilder.js
+  for (const a of tilstand.aktive) a.navn = lagnavn(a.url, a.lag) || a.navn;
   tilstand.aktive.forEach(leggTilIKart);
 }

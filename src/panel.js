@@ -37,13 +37,13 @@ document.querySelectorAll('.panel .lukk').forEach((b) => b.addEventListener('cli
 
 // ---------- Dra i håndtaket ----------
 const mobil = () => !matchMedia('(min-width: 700px)').matches;
-const HOYDER = [0.45, 0.88]; // andel av skjermhøyden
+const HOYDER = [0.28, 0.5, 0.92]; // andel av skjermhøyden: lav, middels, høy
 
 for (const panel of document.querySelectorAll('.panel')) {
   const handtak = panel.querySelector('.panel-topp');
   let start = null;
   handtak.addEventListener('pointerdown', (e) => {
-    if (!mobil() || e.target.closest('button, input, a')) return;
+    if (!mobil() || panel.classList.contains('kompakt') || e.target.closest('button, input, a')) return;
     start = { y: e.clientY, h: panel.getBoundingClientRect().height };
     handtak.setPointerCapture(e.pointerId);
     panel.classList.add('dras');
@@ -60,12 +60,12 @@ for (const panel of document.querySelectorAll('.panel')) {
     start = null;
     panel.classList.remove('dras');
     if (flyttet < 6) {
-      // Trykk på håndtaket veksler mellom lav og høy
-      const ny = h < (HOYDER[0] + HOYDER[1]) / 2 ? HOYDER[1] : HOYDER[0];
-      panel.style.height = `${ny * 100}%`;
+      // Trykk på håndtaket går til neste høyde (lav → middels → høy → lav)
+      const neste = HOYDER.find((x) => x > h + 0.03) ?? HOYDER[0];
+      panel.style.height = `${neste * 100}%`;
       return;
     }
-    if (h < 0.22) {
+    if (h < 0.18) {
       panel.style.height = '';
       lukkPanel();
       return;

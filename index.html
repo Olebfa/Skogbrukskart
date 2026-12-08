@@ -10,8 +10,19 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Skogkart" />
     <script>
-      if (navigator.standalone || matchMedia('(display-mode: standalone)').matches)
+      if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
         document.documentElement.classList.add('frittstaende');
+        // iOS oppgir ofte for lav høyde i web-app-modus (hvit stripe nederst).
+        // Bruk den største av vindushøyden og skjermhøyden i samme retning.
+        const settHoyde = () => {
+          const staende = innerHeight > innerWidth;
+          const skjerm = staende ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+          document.documentElement.style.setProperty('--apphoyde', Math.max(innerHeight, skjerm) + 'px');
+        };
+        settHoyde();
+        addEventListener('resize', settHoyde);
+        addEventListener('orientationchange', () => setTimeout(settHoyde, 300));
+      }
     </script>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./ikon-180.png" />

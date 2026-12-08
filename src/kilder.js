@@ -7,9 +7,8 @@
 // tilgjengelige. `forslag` er lagene som vises øverst i lagvelgeren, og
 // som brukes alene hvis lagoversikten ikke kan hentes.
 //
-// Lagnavnene for AR5, SR16, MiS og matrikkelkart er sjekket mot tjenestene
-// (des. 2026). Står et lag med ⚠️ i appen, finnes det ikke under det navnet:
-// bytt det ut med et navn fra «Feilsøking» nederst i lagpanelet.
+// Står et lag med ⚠️ i appen, finnes det ikke under det navnet: bytt det ut
+// med et navn fra «Feilsøking» nederst i lagpanelet.
 
 export const BAKGRUNNSKART = [
   {
@@ -37,43 +36,67 @@ export const BAKGRUNNSKART = [
   },
 ];
 
-export const GRUPPER = ['Jordbruk', 'Skog', 'Eiendom'];
+export const GRUPPER = ['Skog', 'Jordbruk', 'Eiendom'];
+
+const NIBIO = 'https://wms.nibio.no/cgi-bin/';
+
+// Lagene i hver tjeneste med norske navn, i den rekkefølgen de vises.
+// Navnene i `lag` er sjekket mot tjenestene (des. 2026). Lag en tjeneste har
+// som ikke står her, vises under «Andre lag» i tjenesten.
+const SR16 = [
+  ['VOLMB', 'Volum med bark'],
+  ['VOLUB', 'Volum uten bark'],
+  ['TRESLAG', 'Treslag'],
+  ['BONITET', 'Bonitet'],
+  ['HOYDEM', 'Middelhøyde'],
+  ['HOYDEO', 'Overhøyde'],
+  ['DIAMMIDDEL', 'Middeldiameter'],
+  ['DIAMMIDDEL_ge8', 'Middeldiameter, trær over 8 cm'],
+  ['GRFLATE', 'Grunnflate'],
+  ['KRONEDEK', 'Kronedekning'],
+  ['TREANTALL', 'Treantall'],
+  ['TREANTALL_ge8', 'Treantall, trær over 8 cm'],
+  ['TREANTALL_ge10', 'Treantall, trær over 10 cm'],
+  ['TREANTALL_ge16', 'Treantall, trær over 16 cm'],
+  ['BMO', 'Biomasse over bakken'],
+  ['BMU', 'Biomasse under bakken'],
+  ['LAI', 'Bladarealindeks (LAI)'],
+];
 
 export const TJENESTER = [
+  // ---------- Skog ----------
   {
-    id: 'ar5',
-    navn: 'AR5 arealressurskart',
-    gruppe: 'Jordbruk',
-    url: 'https://wms.nibio.no/cgi-bin/ar5',
-    kilde: '© NIBIO (AR5)',
+    id: 'skogbruksplan',
+    navn: 'Skogbruksplan',
+    gruppe: 'Skog',
+    url: NIBIO + 'skogbruksplan',
+    kilde: '© NIBIO (Skogbruksplan)',
     forslag: [
-      { lag: 'Arealtype', navn: 'Arealtype' },
-      { lag: 'Jordbruksareal', navn: 'Jordbruksareal' },
-      { lag: 'Grunnforhold', navn: 'Grunnforhold' },
+      { lag: 'hogstklasser', navn: 'Hogstklasser (bestand)' },
+      { lag: 'aldersklasser_eldste_skogen', navn: 'Eldste skogen (aldersklasser)' },
     ],
   },
   {
-    id: 'jordsmonn',
-    navn: 'Jordsmonn',
-    gruppe: 'Jordbruk',
-    // De fleste jordsmonnlagene ble flyttet hit fra «jordsmonn» i 2023
-    url: 'https://wms.nibio.no/cgi-bin/jordsmonn_harmonisert',
-    kilde: '© NIBIO (Jordsmonn)',
-    forslag: [],
+    id: 'sr16',
+    navn: 'SR16 skogressurskart – ruter 16 × 16 m',
+    gruppe: 'Skog',
+    url: NIBIO + 'sr16',
+    kilde: '© NIBIO (SR16)',
+    forslag: [...SR16.map(([k, navn]) => ({ lag: 'SRR' + k, navn })), { lag: 'SR16_STATUS', navn: 'Status og dekning' }],
   },
   {
-    id: 'dyrkbarjord',
-    navn: 'Dyrkbar jord',
-    gruppe: 'Jordbruk',
-    url: 'https://wms.nibio.no/cgi-bin/dyrkbarjord_2',
-    kilde: '© NIBIO (Dyrkbar jord)',
-    forslag: [],
+    id: 'sr16v',
+    navn: 'SR16 skogressurskart – bestandsfigurer',
+    gruppe: 'Skog',
+    url: NIBIO + 'sr16',
+    kilde: '© NIBIO (SR16)',
+    forslag: SR16.map(([k, navn]) => ({ lag: 'SRV' + k, navn })),
   },
   {
     id: 'ar5-skog',
-    navn: 'AR5 skog',
+    navn: 'AR5 – skog',
     gruppe: 'Skog',
-    url: 'https://wms.nibio.no/cgi-bin/ar5',
+    url: NIBIO + 'ar5',
     kilde: '© NIBIO (AR5)',
     forslag: [
       { lag: 'Skogbonitet', navn: 'Skogbonitet' },
@@ -81,39 +104,135 @@ export const TJENESTER = [
     ],
   },
   {
-    id: 'sr16',
-    navn: 'SR16 skogressurskart',
-    gruppe: 'Skog',
-    url: 'https://wms.nibio.no/cgi-bin/sr16',
-    kilde: '© NIBIO (SR16)',
-    forslag: [
-      { lag: 'SRRVOLMB', navn: 'Volum med bark' },
-      { lag: 'SRRTRESLAG', navn: 'Treslag' },
-      { lag: 'SRRBONITET', navn: 'Bonitet' },
-      { lag: 'SRRHOYDEM', navn: 'Middelhøyde' },
-      { lag: 'SRRKRONEDEK', navn: 'Kronedekning' },
-    ],
-  },
-  {
     id: 'mis',
     navn: 'Miljøregistreringer i skog (MiS)',
     gruppe: 'Skog',
-    url: 'https://wms.nibio.no/cgi-bin/mis',
+    url: NIBIO + 'mis',
     kilde: '© NIBIO (MiS)',
     forslag: [
-      { lag: 'Livsmiljo', navn: 'Livsmiljøer' },
+      { lag: 'Livsmiljo', navn: 'Livsmiljøer (utvalgte)' },
+      { lag: 'Livsmiljo_ikkeutvalgt', navn: 'Livsmiljøer (ikke utvalgte)' },
       { lag: 'Nokkelbiotop', navn: 'Nøkkelbiotoper' },
+      { lag: 'Kartleggingsomr', navn: 'Kartleggingsområder' },
+      { lag: 'Staende_dod_ved', navn: 'Stående død ved' },
+      { lag: 'Liggende_dod_ved', navn: 'Liggende død ved' },
+      { lag: 'Gamle_trar', navn: 'Gamle trær' },
+      { lag: 'Hule_lauvtrar_punkt', navn: 'Hule lauvtrær' },
+      { lag: 'Rikbarkstrar_alle', navn: 'Rikbarkstrær' },
+      { lag: 'Trar_m_hengelav_alle', navn: 'Trær med hengelav' },
+      { lag: 'Eldre_lauvsuksesjon', navn: 'Eldre lauvsuksesjon' },
+      { lag: 'Rik_bakkevegetasjon', navn: 'Rik bakkevegetasjon' },
+      { lag: 'Brannflater', navn: 'Brannflater' },
+      { lag: 'Bergvegger_alle', navn: 'Bergvegger' },
+      { lag: 'Bekkeklofter', navn: 'Bekkekløfter' },
+      { lag: 'Leirraviner', navn: 'Leirraviner' },
     ],
+    skjul: ['Bergvegger_flate', 'Bergvegger_linje', 'Trar_m_hengelav', 'Trar_m_hengelav_punkt', 'Rikbarkstrar', 'Rikbarkstrar_punkt',
+      'Livsmiljo_flate', 'Livsmiljo_linje', 'Livsmiljo_punkt', 'Livsmiljo_flate_ikkeutvalgt', 'Livsmiljo_linje_ikkeutvalgt', 'Livsmiljo_punkt_ikkeutvalgt'],
   },
   {
+    id: 'vernskog',
+    navn: 'Vernskog',
+    gruppe: 'Skog',
+    url: NIBIO + 'vernskog2',
+    kilde: '© NIBIO (Vernskog)',
+    forslag: [
+      { lag: 'vernskog_alle', navn: 'Vernskog' },
+      { lag: 'vernskog_omriss_alle', navn: 'Vernskog, bare omriss' },
+      { lag: 'Vernskog_fjell', navn: 'Vern mot fjell' },
+      { lag: 'Vernskog_kyst', navn: 'Vern mot kyst' },
+      { lag: 'Vernskog_nord', navn: 'Vern mot nord' },
+    ],
+    skjul: ['Vernskog_omriss_fjell', 'Vernskog_omriss_kyst', 'Vernskog_omriss_nord'],
+  },
+
+  // ---------- Jordbruk ----------
+  {
+    id: 'ar5',
+    navn: 'AR5 arealressurskart',
+    gruppe: 'Jordbruk',
+    url: NIBIO + 'ar5',
+    kilde: '© NIBIO (AR5)',
+    forslag: [
+      { lag: 'Arealtype', navn: 'Arealtype' },
+      { lag: 'Jordbruksareal', navn: 'Jordbruksareal' },
+      { lag: 'Grunnforhold', navn: 'Grunnforhold' },
+      { lag: 'Bonitet', navn: 'Bonitet' },
+      { lag: 'Hovedgrupper', navn: 'Hovedgrupper' },
+      { lag: 'AR5grenser', navn: 'Bare grenser' },
+    ],
+    skjul: ['areal'],
+  },
+  {
+    id: 'dyrkbarjord',
+    navn: 'Dyrkbar jord',
+    gruppe: 'Jordbruk',
+    url: NIBIO + 'dyrkbarjord_2',
+    kilde: '© NIBIO (Dyrkbar jord)',
+    forslag: [
+      { lag: 'dyrkbar_jord', navn: 'Dyrkbar jord' },
+      { lag: 'uten_saerbestemmelser', navn: 'Uten særbestemmelser' },
+      { lag: 'med_saerbestemmelser', navn: 'Med særbestemmelser' },
+      { lag: 'Mineraljord', navn: 'Dyrkbar mineraljord' },
+      { lag: 'Torvmark', navn: 'Dyrkbar torvmark' },
+      { lag: 'Myr', navn: 'Dyrkbar myr' },
+      { lag: 'Planeringsjord', navn: 'Planeringsjord' },
+      { lag: 'Fulldyrka2008', navn: 'Fulldyrka i 2008' },
+      { lag: 'Verneform', navn: 'Verneformer' },
+    ],
+    skjul: ['Utvalg', 'MyrTorv'],
+  },
+  {
+    id: 'jordsmonn',
+    navn: 'Jordsmonn',
+    gruppe: 'Jordbruk',
+    url: NIBIO + 'jordsmonn_harmonisert',
+    kilde: '© NIBIO (Jordsmonn)',
+    forslag: [
+      { lag: 'Jordsmonnklassifikasjon', navn: 'Jordsmonnklassifikasjon' },
+      { lag: 'Tekstur', navn: 'Tekstur i overflaten' },
+      { lag: 'Drenering', navn: 'Naturlig drenering' },
+      { lag: 'Begrensning', navn: 'Mest begrensende egenskap' },
+      { lag: 'Organisk', navn: 'Organisk materiale' },
+      { lag: 'Forstyrrelser', navn: 'Forstyrrelser' },
+      { lag: 'Status_jordsmonnkartlegging', navn: 'Kartleggingsstatus' },
+      { lag: 'Planlagt_kartlegging', navn: 'Planlagt kartlegging' },
+      { lag: 'Dekning_kommune', navn: 'Dekning per kommune' },
+      { lag: 'Dekning_figur', navn: 'Dekning per figur' },
+      { lag: 'Dekning_rutenett', navn: 'Dekning i rutenett' },
+    ],
+  },
+
+  // ---------- Eiendom ----------
+  {
     id: 'matrikkel',
-    navn: 'Eiendomsgrenser (matrikkelkart)',
+    navn: 'Matrikkelkart (Kartverket)',
     gruppe: 'Eiendom',
     url: 'https://wms.geonorge.no/skwms1/wms.matrikkelkart',
     kilde: '© Kartverket (Matrikkelen)',
-    forslag: [{ lag: 'matrikkelkart', navn: 'Eiendomsgrenser' }],
+    forslag: [
+      { lag: 'matrikkelkart', navn: 'Eiendomskart (alt)' },
+      { lag: 'eiendomsgrense', navn: 'Eiendomsgrenser' },
+      { lag: 'teig', navn: 'Matrikkelnummer' },
+      { lag: 'grensepunkt', navn: 'Grensepunkter' },
+      { lag: 'bygning_symbol', navn: 'Bygninger' },
+      { lag: 'adresse', navn: 'Adresser' },
+    ],
+    skjul: ['teiger', 'hjelpelinje', 'anleggsprojeksjonsflater', 'anleggsprojeksjonsgrense', 'anleggsprojeksjonspunkt',
+      'anleggsprojeksjonsflate', 'atkomst', 'bygninger', 'bygningsnummer'],
   },
 ];
+
+/** Tjenesten (i listen over) som har laget, ellers den første med samme adresse */
+export function tjenesteForLag(url, lag) {
+  return TJENESTER.find((t) => t.url === url && t.forslag.some((f) => f.lag === lag)) || TJENESTER.find((t) => t.url === url);
+}
+
+/** Norsk navn på et lag, slik det står i listen over (eller null) */
+export function lagnavn(url, lag) {
+  for (const t of TJENESTER) if (t.url === url) for (const f of t.forslag) if (f.lag === lag) return f.navn;
+  return null;
+}
 
 // Åpne API-er fra Kartverket for eiendomsoppslag
 export const EIENDOM_API = 'https://ws.geonorge.no/eiendom/v1/geokoding';

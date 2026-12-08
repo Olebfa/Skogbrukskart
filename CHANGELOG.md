@@ -7,6 +7,31 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.3.1] – 2026-12-08
+Ryddigere kartlag, skogbruksplan og bedre paneler. Testet mot de ekte tjenestene.
+
+### Lagt til
+- Skogbruksplan fra NIBIO: hogstklasser per bestand og eldste skogen. Info om
+  punkt viser hogstklasse, bonitet, treslag, bestandsalder og areal.
+- Vernskog (vern mot fjell, kyst og nord).
+- Alle SR16-lag, både som ruter (16 × 16 m) og som bestandsfigurer.
+- Alle lag i MiS, dyrkbar jord, jordsmonn og matrikkelkartet.
+- Panelene kan dras til tre høyder (lav, middels, nesten hele skjermen).
+  Trykk på håndtaket for å bytte høyde.
+- Skjermmål under «Feilsøking», for å finne årsaken til den hvite stripen nederst.
+
+### Endret
+- Alle kartlag har fått norske navn. Skog står først, deretter jordbruk og eiendom.
+- Info om punkt bruker NIBIOs egne feltnavn, uten tekniske felt.
+- SR16 viser verdien i punktet (f.eks. volum med konfidensintervall, treslag som
+  gran/furu/lauv).
+- Mens du tegner, krymper målepanelet til bare målet og knappene.
+
+### Rettet
+- Panelene kunne ikke åpnes høyere enn 70 % av skjermen.
+- Hvit stripe nederst i web-app-modus på iPhone: appen bruker nå hele skjermhøyden,
+  og et eventuelt mellomrom får kartfarge.
+
 ## [0.3.0] – 2026-12-08
 Tegne og måle.
 
@@ -59,7 +84,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Olebfa/Skogbrukskart/releases/tag/v0.1.0

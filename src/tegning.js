@@ -120,6 +120,7 @@ export function startTegning(type) {
     });
   });
   map.addInteraction(draw);
+  $('#malepanel').classList.add('kompakt');
   renderPanel();
 }
 
@@ -127,6 +128,7 @@ export function stoppTegning() {
   if (!tegner) return;
   map.removeInteraction(tegner.draw);
   tegner = null;
+  $('#malepanel').classList.remove('kompakt');
   // Vent litt så avsluttende trykk ikke åpner punktinfo
   setTimeout(() => {
     if (!tegner) modus.aktiv = null;
@@ -181,7 +183,7 @@ function renderPanel() {
         { class: 'tegnestatus' },
         el('div', { class: 'liten dempet' }, erFlate ? 'Areal' : 'Lengde'),
         el('div', { id: 'maal-live', class: 'stort-tall' }, '–'),
-        el('p', { class: 'liten dempet' }, erFlate ? 'Trykk i kartet for å sette hjørnene. Trykk «Ferdig» når flaten er tegnet.' : 'Trykk i kartet for å sette punkter langs linjen. Trykk «Ferdig» når du er ferdig.'),
+        el('p', { class: 'liten dempet tegnehjelp' }, erFlate ? 'Trykk i kartet for å sette hjørnene. Trykk «Ferdig» når flaten er tegnet.' : 'Trykk i kartet for å sette punkter langs linjen. Trykk «Ferdig» når du er ferdig.'),
       ),
       el(
         'div',

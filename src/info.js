@@ -6,10 +6,10 @@ import Point from 'ol/geom/Point.js';
 import WMSGetFeatureInfo from 'ol/format/WMSGetFeatureInfo.js';
 import { Style, Icon } from 'ol/style.js';
 
-import { HOYDE_API } from './kilder.js';
+import { HOYDE_API, tjenesteForLag } from './kilder.js';
 import { $, el, tilstand, modus, formaterKoordinat, melding } from './felles.js';
 import { map, view } from './kart.js';
-import { olLagFor, tjenesteFor } from './kartlag.js';
+import { olLagFor } from './kartlag.js';
 import { capsData } from './wms.js';
 import { visPanel, vedLukking } from './panel.js';
 import { ikon } from './ikoner.js';
@@ -95,7 +95,7 @@ export function visPunkt(koord) {
   for (const a of synlige) {
     const innhold = el('div', { class: 'liten dempet' }, 'henter …');
     lagboks.append(
-      el('section', { class: 'infoseksjon' }, el('h3', {}, a.navn, el('span', { class: 'dempet' }, ` · ${tjenesteFor(a.url)?.navn || ''}`)), innhold),
+      el('section', { class: 'infoseksjon' }, el('h3', {}, a.navn, el('span', { class: 'dempet' }, ` · ${tjenesteForLag(a.url, a.lag)?.navn || ''}`)), innhold),
     );
     hentInfo(a, koord).then((resultat) => {
       if (id !== teller) return;
@@ -121,7 +121,11 @@ async function hentInfo(a, koord) {
   const caps = capsData[a.url];
   const laginfo = caps?.lag.find((l) => l.lag === a.lag);
   if (laginfo && !laginfo.sporbar) return { melding: 'Dette laget gir ikke informasjon om punkter.' };
-  const format = (caps?.infoformater?.length ? FORMATER.find((f) => caps.infoformater.includes(f)) : null) || 'application/vnd.ogc.gml';
+  // NIBIO har egne HTML-maler med norske feltnavn og uten tekniske felt
+  const nibioHtml = a.url.includes('wms.nibio.no') && (!caps?.infoformater?.length || caps.infoformater.includes('text/html'));
+  const format = nibioHtml
+    ? 'text/html'
+    : (caps?.infoformater?.length ? FORMATER.find((f) => caps.infoformater.includes(f)) : null) || 'application/vnd.ogc.gml';
   const url = olLagFor(a)
     .getSource()
     .getFeatureInfoUrl(koord, view.getResolution(), 'EPSG:3857', { INFO_FORMAT: format, FEATURE_COUNT: 5 });
@@ -149,9 +153,61 @@ function tolk(tekst, format) {
     return { objekter };
   }
   if (format === 'text/plain') return { objekter: tolkTekst(tekst) };
-  // HTML: vis bare teksten, aldri som HTML
-  const ren = new DOMParser().parseFromString(tekst, 'text/html').body.textContent.trim();
+  return tolkHtml(tekst);
+}
+
+/** HTML leses som data, aldri som HTML: tabeller blir egenskaper, resten tekst */
+export function tolkHtml(tekst) {
+  const dok = new DOMParser().parseFromString(tekst, 'text/html');
+  const objekter = [];
+  for (const tabell of dok.querySelectorAll('table')) {
+    const o = {};
+    for (const rad of tabell.querySelectorAll('tr')) {
+      const celler = [...rad.children].filter((c) => c.tagName === 'TD' || c.tagName === 'TH');
+      if (celler.length < 2) continue;
+      const nokkel = celler[0].textContent.trim();
+      const verdi = celler.slice(1).map((c) => c.textContent.trim()).join(' ').trim();
+      if (nokkel && verdi) o[nokkel] = verdi;
+    }
+    if (Object.keys(o).length) objekter.push(o);
+  }
+  if (objekter.length) return { objekter };
+  const skript = tolkSr16(tekst);
+  if (skript) return skript;
+  const ren = dok.body?.textContent.replace(/\s+/g, ' ').trim();
   return ren ? { tekst: ren } : { objekter: [] };
+}
+
+const SR16_TRESLAG = { 1: 'Gran', 2: 'Furu', 3: 'Lauv' };
+
+/**
+ * SR16 svarer med et lite skript: if (verdi == 9999) {…} else { document.write("Navn: verdi") }.
+ * Skriptet kjøres ikke; tekstene i riktig gren plukkes ut.
+ */
+function tolkSr16(tekst) {
+  const blokker = [...tekst.matchAll(/if\s*\(\s*(-?[\d.]+)\s*==\s*9999\s*\)\s*\{([\s\S]*?)\}\s*else\s*\{([\s\S]*?)\}/g)];
+  if (!blokker.length) return null;
+  // Rasterlag svarer med samme celle flere ganger: bruk bare den første
+  const [, verdi, , ellers] = blokker[0];
+  if (Number(verdi) === 9999) return { objekter: [{ Verdi: 'Ikke relevant (ikke skog)' }] };
+  // Tekstene i document.write("…") er HTML-biter; sett dem sammen og les dem som tabell
+  const html = [...ellers.matchAll(/document\.write\(\s*"([^"]*)"\s*\)/g)].map((m) => m[1]).join('');
+  const dok = new DOMParser().parseFromString(`<table>${html}</table>`, 'text/html');
+  const o = {};
+  const rader = [...dok.querySelectorAll('tr')];
+  const linjer = rader.length
+    ? rader.map((r) => [...r.children].map((c) => c.textContent.trim()))
+    : dok.body.textContent.split(/\n|(?=\s[A-ZÆØÅ][^:]{2,40}:)/).map((t) => t.split(':').map((x) => x.trim()));
+  for (let [navn, v] of linjer) {
+    if (!navn || !v) continue;
+    navn = navn.replace(/:$/, '');
+    if (/TRESLAG$/i.test(navn)) {
+      navn = 'Treslag';
+      v = SR16_TRESLAG[v] || v;
+    }
+    o[navn] = v;
+  }
+  return { objekter: Object.keys(o).length ? [o] : [] };
 }
 
 function rensEgenskaper(egenskaper) {

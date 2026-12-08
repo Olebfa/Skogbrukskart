@@ -3,7 +3,7 @@ import WMSCapabilities from 'ol/format/WMSCapabilities.js';
 import { TJENESTER } from './kilder.js';
 import { forklarFeil } from './felles.js';
 
-const CAPS_LAGRING = 'skogbrukskart:caps2:';
+const CAPS_LAGRING = 'skogbrukskart:caps3:';
 const CAPS_GYLDIG_MS = 7 * 24 * 3600 * 1000;
 
 // Rydd bort lagoversikter i gammelt format
@@ -37,6 +37,7 @@ export function hentLagoversikt(url) {
           navn: lag.Title || lag.Name,
           tegnforklaring: stil?.LegendURL?.[0]?.OnlineResource || null,
           sporbar: !!lag.queryable,
+          rot: lag === caps.Capability.Layer, // hele tjenesten samlet
         });
         egneCrs.forEach((c) => crs.add(c));
       }

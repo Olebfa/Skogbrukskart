@@ -6,8 +6,8 @@ Kilden) og Kartverket.
 
 ## Funksjoner
 - Bakgrunnskart: topografisk kart og gråtone fra Kartverket, flyfoto fra Esri World Imagery
-- Kartlag fra NIBIO, gruppert som Jordbruk / Skog / Eiendom: AR5, jordsmonn,
-  dyrkbar jord, SR16, MiS og eiendomsgrenser fra matrikkelen
+- Kartlag fra NIBIO, gruppert som Skog / Jordbruk / Eiendom: skogbruksplan, SR16, AR5, MiS,
+  vernskog, dyrkbar jord, jordsmonn og matrikkelkart, med norske navn
 - Lagoversikten hentes direkte fra tjenestene, så alle lagene deres kan velges
 - Lagmeny med faner, søk, grupper og styring av aktive lag (rekkefølge, synlighet, tegnforklaring)
 - Trykk i kartet: koordinater, høyde og informasjon fra kartlagene
