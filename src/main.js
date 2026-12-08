@@ -11,6 +11,8 @@ import './info.js';
 import './eiendom.js';
 import './tegning.js';
 import './flyfoto.js';
+import './spor.js';
+import './observasjoner.js';
 
 lastWmsBakgrunner();
 lastAktiveLag();

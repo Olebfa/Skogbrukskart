@@ -37,7 +37,7 @@ body { touch-action: manipulation; -webkit-user-select: none; user-select: none;
 #kart { position: absolute; inset: 0; background: #dde3dc; touch-action: none; }
 #kart * { touch-action: none; }
 .panel-innhold { touch-action: pan-y; }
-input { -webkit-user-select: text; user-select: text; }
+input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* Kompass (vises når kartet er rotert) */
 .ol-rotate {
@@ -391,7 +391,6 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
 .skyve-etikett.venstre { right: 30px; }
 .skyve-etikett.hoyre { left: 30px; }
 #historikkmerke {
-  position: absolute; left: 12px; top: calc(var(--topp) + 12px); z-index: 9;
   display: flex; align-items: center; background: var(--bakgrunn); border-radius: 12px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); overflow: hidden;
 }
@@ -399,3 +398,73 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
 #historikkmerke button { border: 0; background: none; color: var(--tekst); font-size: 14px; padding: 9px 10px; cursor: pointer; }
 #historikkmerke .merke-tekst { font-weight: 600; padding-right: 4px; }
 #historikkmerke .merke-lukk { color: var(--dempet); }
+
+/* Merkelapper oppe til venstre (historisk flyfoto, sporing) */
+#merker {
+  position: absolute; left: 12px; top: calc(var(--topp) + 12px); z-index: 9;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  max-width: calc(100% - 80px); pointer-events: none;
+}
+#merker > * { pointer-events: auto; }
+#sporemerke {
+  display: flex; align-items: center; gap: 8px; border: 0; cursor: pointer;
+  background: var(--bakgrunn); color: var(--tekst); border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); padding: 9px 12px; font-size: 14px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#sporemerke[hidden] { display: none; }
+#sporemerke .prikk { width: 10px; height: 10px; border-radius: 50%; background: #d81b60; animation: puls 1.6s ease-in-out infinite; }
+#sporemerke.pauset .prikk { background: var(--dempet); animation: none; }
+@keyframes puls { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { #sporemerke .prikk { animation: none; } }
+.hovedknapp.stoppknapp { background: #c62828; }
+.flis.varsel .flistall { color: #c62828; }
+
+/* Observasjoner */
+#obspanel label.bred { display: flex; flex-direction: column; font-size: 13px; color: var(--dempet); gap: 4px; margin: 10px 0; }
+#obspanel input:not([type]), #obspanel textarea {
+  font: inherit; font-size: 17px; padding: 10px; border: 1px solid var(--linje); border-radius: 10px;
+  background: var(--bakgrunn); color: var(--tekst); width: 100%;
+}
+#obspanel textarea { resize: vertical; min-height: 90px; }
+.feltetikett { font-size: 13px; color: var(--dempet); margin: 10px 0 6px; }
+.kategorivalg { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.kategorivalg button {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linje); background: var(--bakgrunn);
+  color: var(--tekst); border-radius: 18px; padding: 7px 11px; font-size: 14px; cursor: pointer;
+}
+.kategorivalg button.valgt { border-color: var(--farge); box-shadow: inset 0 0 0 1px var(--farge); background: var(--flate); font-weight: 600; }
+.kategoriprikk { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--farge); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.2); vertical-align: middle; }
+.bildeliste { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.bildeminiatyr { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--flate); }
+.bildeminiatyr img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+.fjernbilde {
+  position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0;
+  background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 13px; cursor: pointer;
+}
+.leggtilbilde {
+  width: 84px; height: 84px; border-radius: 10px; border: 1.5px dashed var(--linje); color: var(--aksent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 26px; line-height: 1;
+}
+.leggtilbilde .liten { font-size: 12px; margin-top: 4px; }
+.obsliste { list-style: none; padding: 0; margin: 0; }
+.obsliste li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linje); cursor: pointer; }
+.obsmini {
+  flex: none; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: var(--flate);
+  border-left: 4px solid var(--farge);
+}
+.obsmini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.obstekst { display: flex; flex-direction: column; min-width: 0; }
+.obstekst strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel .obstittel { text-transform: none; letter-spacing: 0; font-size: 18px; color: var(--tekst); margin: 6px 0 4px; }
+.obsnotat { white-space: pre-wrap; line-height: 1.45; -webkit-user-select: text; user-select: text; }
+.bildevisning {
+  position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.92);
+  display: grid; place-items: center; padding: calc(var(--topp) + 8px) 8px calc(var(--bunn) + 8px);
+}
+.bildevisning img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.bildevisning .lukk {
+  position: absolute; top: calc(var(--topp) + 10px); right: 10px; width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 18px;
+}
+.sekundaerknapp.farlig { color: #c62828; }

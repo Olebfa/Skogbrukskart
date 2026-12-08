@@ -54,7 +54,7 @@ const skille = el(
 document.body.append(skille);
 
 const merkelapp = el('div', { id: 'historikkmerke', hidden: true });
-document.body.append(merkelapp);
+$('#merker').append(merkelapp);
 
 function plasserSkille() {
   skille.style.left = `${andel * 100}%`;

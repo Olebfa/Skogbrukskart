@@ -7,6 +7,26 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.5.0] – 2026-12-08
+Feltarbeid.
+
+### Lagt til
+- GPS-spor (Verktøy → GPS-spor): start, pause og stopp. Sporet tegnes i kartet
+  mens du går, med tid, lengde, antall punkter og GPS-nøyaktighet. Et merke oppe
+  til venstre viser at sporingen pågår. Unøyaktige posisjoner (over 40 m) hoppes over.
+- «Hold skjermen på» under sporing. iPhone stopper GPS-en når skjermen låses
+  eller appen legges i bakgrunnen, så appen må være åpen mens du sporer.
+- Lagrede spor kan vises og skjules, gis navn, vises med høydeprofil og
+  eksporteres som GPX. Et spor som ble avbrutt (for eksempel ved at appen ble
+  lukket) tas vare på og kan fortsettes.
+- Observasjoner (Verktøy → Observasjoner): legg til på din posisjon, midt i kartet
+  eller fra et punkt du trykker på. Med tittel, kategori, notat og bilder fra
+  kamera eller bildebiblioteket. Vises som fargede markører i kartet.
+- Observasjoner kan åpnes fra kartet eller listen, redigeres, deles og slettes.
+- «Eksporter alt (ZIP)» med observasjonene som GeoJSON og GPX, sporene som GPX,
+  bildene og en sikkerhetskopi som kan hentes inn igjen med «Hent inn».
+- Spor, observasjoner og bilder lagres på enheten (IndexedDB).
+
 ## [0.4.2] – 2026-12-08
 
 ### Endret

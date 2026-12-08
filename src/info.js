@@ -39,8 +39,13 @@ export const leggTilPunkthandling = (fn) => handlinger.push(fn);
 
 let teller = 0;
 
+/** Andre moduler kan ta trykk i kartet først (f.eks. trykk på en observasjon). fn(e) → true hvis håndtert */
+const fangere = [];
+export const fangKlikk = (fn) => fangere.push(fn);
+
 map.on('singleclick', (e) => {
   if (modus.aktiv) return;
+  if (fangere.some((fn) => fn(e))) return;
   visPunkt(e.coordinate);
 });
 
