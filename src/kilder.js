@@ -7,9 +7,9 @@
 // tilgjengelige. `forslag` er lagene som vises øverst i lagvelgeren, og
 // som brukes alene hvis lagoversikten ikke kan hentes.
 //
-// MERK: Lagnavnene i `forslag` er ikke sjekket mot tjenestene ennå.
-// Står et lag med ⚠️ i appen, finnes det ikke under det navnet:
-// bytt det ut med et navn fra listen «Vis alle lag».
+// Lagnavnene for AR5, SR16, MiS og matrikkelkart er sjekket mot tjenestene
+// (des. 2026). Står et lag med ⚠️ i appen, finnes det ikke under det navnet:
+// bytt det ut med et navn fra «Feilsøking» nederst i lagpanelet.
 
 export const BAKGRUNNSKART = [
   {
@@ -49,6 +49,7 @@ export const TJENESTER = [
     kilde: '© NIBIO (AR5)',
     forslag: [
       { lag: 'Arealtype', navn: 'Arealtype' },
+      { lag: 'Jordbruksareal', navn: 'Jordbruksareal' },
       { lag: 'Grunnforhold', navn: 'Grunnforhold' },
     ],
   },
@@ -56,7 +57,8 @@ export const TJENESTER = [
     id: 'jordsmonn',
     navn: 'Jordsmonn',
     gruppe: 'Jordbruk',
-    url: 'https://wms.nibio.no/cgi-bin/jordsmonn',
+    // De fleste jordsmonnlagene ble flyttet hit fra «jordsmonn» i 2023
+    url: 'https://wms.nibio.no/cgi-bin/jordsmonn_harmonisert',
     kilde: '© NIBIO (Jordsmonn)',
     forslag: [],
   },
@@ -64,7 +66,7 @@ export const TJENESTER = [
     id: 'dyrkbarjord',
     navn: 'Dyrkbar jord',
     gruppe: 'Jordbruk',
-    url: 'https://wms.nibio.no/cgi-bin/dyrkbarjord',
+    url: 'https://wms.nibio.no/cgi-bin/dyrkbarjord_2',
     kilde: '© NIBIO (Dyrkbar jord)',
     forslag: [],
   },
@@ -85,7 +87,13 @@ export const TJENESTER = [
     gruppe: 'Skog',
     url: 'https://wms.nibio.no/cgi-bin/sr16',
     kilde: '© NIBIO (SR16)',
-    forslag: [],
+    forslag: [
+      { lag: 'SRRVOLMB', navn: 'Volum med bark' },
+      { lag: 'SRRTRESLAG', navn: 'Treslag' },
+      { lag: 'SRRBONITET', navn: 'Bonitet' },
+      { lag: 'SRRHOYDEM', navn: 'Middelhøyde' },
+      { lag: 'SRRKRONEDEK', navn: 'Kronedekning' },
+    ],
   },
   {
     id: 'mis',
@@ -93,7 +101,10 @@ export const TJENESTER = [
     gruppe: 'Skog',
     url: 'https://wms.nibio.no/cgi-bin/mis',
     kilde: '© NIBIO (MiS)',
-    forslag: [],
+    forslag: [
+      { lag: 'Livsmiljo', navn: 'Livsmiljøer' },
+      { lag: 'Nokkelbiotop', navn: 'Nøkkelbiotoper' },
+    ],
   },
   {
     id: 'matrikkel',
