@@ -1,6 +1,6 @@
 // Lagmenyen: faner for bakgrunn, kartlag (med søk og grupper) og aktive lag.
 import { BAKGRUNNSKART, GRUPPER, TJENESTER, tjenesteForLag } from './kilder.js';
-import { $, el, tilstand } from './felles.js';
+import { $, el, tilstand, fyll } from './felles.js';
 import { velgBakgrunn, bakgrunnStatus } from './kart.js';
 import { capsData, capsFeil, tjenesteStatus, lastLagoversikter, tomLagoversikter } from './wms.js';
 import * as kartlag from './kartlag.js';
@@ -44,7 +44,7 @@ export function renderLagmeny() {
   const rull = innhold.scrollTop;
   const fokusSok = document.activeElement?.id === 'lagsok';
   const [ekstraTopp, kropp] = fane === 'bakgrunn' ? [null, renderBakgrunn()] : fane === 'lag' ? renderKartlag() : [null, renderAktive()];
-  innhold.replaceChildren(
+  fyll(innhold, 
     el(
       'div',
       { class: 'meny-topp' },
@@ -112,7 +112,7 @@ function renderKartlag() {
     autocomplete: 'off',
     oninput: (e) => {
       sok = e.target.value;
-      resultat.replaceChildren(sok.trim() ? renderSokeresultat() : renderGrupper());
+      fyll(resultat, sok.trim() ? renderSokeresultat() : renderGrupper());
     },
   });
   resultat.append(sok.trim() ? renderSokeresultat() : renderGrupper());

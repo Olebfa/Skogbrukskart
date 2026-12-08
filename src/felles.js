@@ -30,6 +30,12 @@ export const lagre = () => localStorage.setItem(LAGRING, JSON.stringify(tilstand
 
 // ---------- DOM ----------
 export const $ = (sel) => document.querySelector(sel);
+/** Som replaceChildren, men hopper over null/false og flater ut lister */
+export function fyll(element, ...barn) {
+  element.replaceChildren(...barn.flat(Infinity).filter((b) => b != null && b !== false));
+  return element;
+}
+
 export const el = (tag, attrs = {}, ...barn) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {

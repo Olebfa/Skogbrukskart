@@ -35,18 +35,17 @@
       <button data-panel="lagpanel" aria-label="Kartlag" title="Kartlag">
         <svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 9.2L2 13.2l10 5 10-5-2-1-8 4-8-4Zm0 4.6-2 1 10 5 10-5-2-1-8 4-8-4Z"/></svg>
       </button>
-      <button data-panel="eiendompanel" aria-label="Eiendom" title="Eiendom">
-        <svg viewBox="0 0 24 24"><path d="M12 3 3 10v11h6v-6h6v6h6V10l-9-7Z"/></svg>
-      </button>
-      <button data-panel="malepanel" aria-label="Mål og tegn" title="Mål og tegn">
-        <svg viewBox="0 0 24 24"><path d="M2.6 15.8 15.8 2.6a1.5 1.5 0 0 1 2.1 0l3.5 3.5a1.5 1.5 0 0 1 0 2.1L8.2 21.4a1.5 1.5 0 0 1-2.1 0l-3.5-3.5a1.5 1.5 0 0 1 0-2.1Zm2.1 1 2.5 2.5L19.3 7.2l-2.5-2.5-1.6 1.6 1.8 1.8-1.1 1.1-1.8-1.8-1.4 1.4 1.1 1.1-1.1 1.1-1.1-1.1-1.4 1.4 1.8 1.8-1.1 1.1-1.8-1.8-1.4 1.4 1.1 1.1-1.1 1.1-1.1-1.1-1.4 1.4Z"/></svg>
-      </button>
-      <button data-panel="historikkpanel" aria-label="Historiske flyfoto" title="Historiske flyfoto">
-        <svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9.1.1L9 12H6a7 7 0 1 1 2.1 5l-1.4 1.4A9 9 0 1 0 13 3Zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8H12Z"/></svg>
+      <button id="knapp-verktoy" aria-label="Verktøy" title="Verktøy" aria-expanded="false" aria-controls="verktoymeny">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z"/></svg>
       </button>
       <button id="knapp-posisjon" aria-label="Min posisjon" title="Min posisjon">
         <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21v-2Zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg>
       </button>
+    </div>
+    <div id="verktoymeny" class="verktoymeny" role="menu" hidden>
+      <button role="menuitem" data-panel="eiendompanel"><svg viewBox="0 0 24 24"><path d="M12 3 3 10v11h6v-6h6v6h6V10l-9-7Z"/></svg><span>Eiendom</span></button>
+      <button role="menuitem" data-panel="malepanel"><svg viewBox="0 0 24 24"><path d="M2.6 15.8 15.8 2.6a1.5 1.5 0 0 1 2.1 0l3.5 3.5a1.5 1.5 0 0 1 0 2.1L8.2 21.4a1.5 1.5 0 0 1-2.1 0l-3.5-3.5a1.5 1.5 0 0 1 0-2.1Zm2.1 1 2.5 2.5L19.3 7.2l-2.5-2.5-1.6 1.6 1.8 1.8-1.1 1.1-1.8-1.8-1.4 1.4 1.1 1.1-1.1 1.1-1.1-1.1-1.4 1.4 1.8 1.8-1.1 1.1-1.8-1.8-1.4 1.4 1.1 1.1-1.1 1.1-1.1-1.1-1.4 1.4Z"/></svg><span>Mål og tegn</span></button>
+      <button role="menuitem" data-panel="historikkpanel"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9.1.1L9 12H6a7 7 0 1 1 2.1 5l-1.4 1.4A9 9 0 1 0 13 3Zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8H12Z"/></svg><span>Historiske flyfoto</span></button>
     </div>
 
     <section id="lagpanel" class="panel" hidden>

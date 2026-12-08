@@ -1,6 +1,6 @@
 // Enkel service worker: lagrer selve appen slik at den starter raskt.
 // Kartfliser og data fra tjenestene hentes alltid fra nettet.
-const CACHE = 'skogbrukskart-v9';
+const CACHE = 'skogbrukskart-v10';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

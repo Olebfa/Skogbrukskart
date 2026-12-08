@@ -8,7 +8,7 @@ import { transform } from 'ol/proj.js';
 import { Style, Fill, Stroke, Circle as CircleStyle } from 'ol/style.js';
 
 import { HOYDE_API } from './kilder.js';
-import { $, el, formaterLengde } from './felles.js';
+import { $, el, formaterLengde, fyll } from './felles.js';
 import { map } from './kart.js';
 import { visPanel, vedLukking } from './panel.js';
 
@@ -100,7 +100,7 @@ export async function visProfil(feature) {
   const innhold = $('#profilpanel-innhold');
   const fremdrift = el('div', { class: 'liten dempet' }, 'Henter høyder …');
   const topp = () => el('div', { class: 'rad' }, el('h3', { class: 'profilnavn' }, navn), el('button', { class: 'lenkeknapp', onclick: () => visPanel('malepanel') }, 'Til målingene'));
-  innhold.replaceChildren(topp(), fremdrift);
+  fyll(innhold, topp(), fremdrift);
   visPanel('profilpanel', { veksle: false });
 
   const punkter = provepunkter(geom);
@@ -119,7 +119,7 @@ export async function visProfil(feature) {
   const flis = (etikett, verdi) => el('div', { class: 'flis' }, el('div', { class: 'liten dempet' }, etikett), el('div', { class: 'flistall' }, verdi));
   const avlesning = el('div', { class: 'avlesning liten', 'aria-live': 'polite' }, 'Dra over diagrammet for å lese av');
 
-  innhold.replaceChildren(
+  fyll(innhold, 
     topp(),
     el(
       'div',
@@ -226,7 +226,7 @@ function diagram(data, lengde, avlesning) {
     prikk.setAttribute('cx', x(d.avstand));
     prikk.setAttribute('cy', y(d.z));
     kors.setAttribute('visibility', 'visible');
-    avlesning.replaceChildren(el('strong', {}, `${tall(d.z)} moh.`), ` · ${formaterLengde(d.avstand)} fra start`);
+    fyll(avlesning, el('strong', {}, `${tall(d.z)} moh.`), ` · ${formaterLengde(d.avstand)} fra start`);
     markor.getGeometry().setCoordinates(d.koord);
     if (!markorKilde.hasFeature(markor)) markorKilde.addFeature(markor);
   };

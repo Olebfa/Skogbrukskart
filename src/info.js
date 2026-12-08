@@ -9,7 +9,7 @@ import { Style, Icon } from 'ol/style.js';
 import { HOYDE_API, EIENDOM_PUNKT_API, gardskartLenke, tjenesteForLag } from './kilder.js';
 import { sokEiendom, fjernEiendom, eiendomNokkel } from './eiendom.js';
 import * as eiendom from './eiendom.js';
-import { $, el, tilstand, lagre, modus, formaterKoordinat, melding, UTM_SONER, utmSoneFor } from './felles.js';
+import { $, el, tilstand, lagre, modus, formaterKoordinat, melding, UTM_SONER, utmSoneFor, fyll } from './felles.js';
 import { map, view } from './kart.js';
 import { olLagFor } from './kartlag.js';
 import { capsData } from './wms.js';
@@ -93,7 +93,7 @@ export function visPunkt(koord) {
 
   const lagboks = el('div', { class: 'infolag' });
   const eiendomboks = el('div', { class: 'punkteiendom liten' }, el('span', { class: 'dempet' }, 'Eiendom: henter …'));
-  $('#infopanel-innhold').replaceChildren(
+  fyll($('#infopanel-innhold'), 
     el(
       'div',
       { class: 'koordinater' },
@@ -108,7 +108,7 @@ export function visPunkt(koord) {
 
   hentEiendom(k).then((e) => {
     if (id !== teller) return;
-    eiendomboks.replaceChildren(...visEiendom(e));
+    fyll(eiendomboks, ...visEiendom(e));
   });
 
   hentHoyde(k).then((z) => {
@@ -130,7 +130,7 @@ export function visPunkt(koord) {
     hentInfo(a, koord).then((resultat) => {
       if (id !== teller) return;
       innhold.className = 'liten';
-      innhold.replaceChildren(...visResultat(resultat));
+      fyll(innhold, ...visResultat(resultat));
     });
   }
 }

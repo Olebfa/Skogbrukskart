@@ -30,9 +30,38 @@ export function lukkPanel() {
 
 function oppdaterKnapper() {
   document.querySelectorAll('[data-panel]').forEach((b) => b.classList.toggle('aktiv', b.dataset.panel === apent));
+  // Verktøyknappen er aktiv når et av verktøyene i menyen er åpent
+  const iMeny = !!document.querySelector(`#verktoymeny [data-panel="${apent}"]`);
+  verktoyKnapp?.classList.toggle('aktiv', iMeny);
 }
 
-document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => visPanel(b.dataset.panel)));
+// ---------- Verktøymenyen ----------
+const verktoyKnapp = $('#knapp-verktoy');
+const verktoyMeny = $('#verktoymeny');
+export function lukkVerktoymeny() {
+  if (!verktoyMeny || verktoyMeny.hidden) return;
+  verktoyMeny.hidden = true;
+  verktoyKnapp.setAttribute('aria-expanded', 'false');
+  verktoyKnapp.classList.remove('meny-apen');
+}
+verktoyKnapp?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const apne = verktoyMeny.hidden;
+  verktoyMeny.hidden = !apne;
+  verktoyKnapp.setAttribute('aria-expanded', String(apne));
+  verktoyKnapp.classList.toggle('meny-apen', apne);
+});
+// Lukk menyen ved trykk utenfor
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('#verktoymeny, #knapp-verktoy')) lukkVerktoymeny();
+});
+
+document.querySelectorAll('[data-panel]').forEach((b) =>
+  b.addEventListener('click', () => {
+    lukkVerktoymeny();
+    visPanel(b.dataset.panel);
+  }),
+);
 document.querySelectorAll('.panel .lukk').forEach((b) => b.addEventListener('click', lukkPanel));
 
 // ---------- Dra i håndtaket ----------

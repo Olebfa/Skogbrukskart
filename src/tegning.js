@@ -7,7 +7,7 @@ import GeoJSON from 'ol/format/GeoJSON.js';
 import { getLength, getArea } from 'ol/sphere.js';
 import { Style, Fill, Stroke, Text, Circle as CircleStyle } from 'ol/style.js';
 
-import { $, el, modus, melding, formaterLengde, formaterAreal } from './felles.js';
+import { $, el, modus, melding, formaterLengde, formaterAreal, fyll } from './felles.js';
 import { map, view } from './kart.js';
 import { visPanel, vedApning, vedLukking, apentPanel } from './panel.js';
 import { visProfil } from './profil.js';
@@ -177,7 +177,7 @@ function renderPanel() {
   if (!innhold) return;
   if (tegner) {
     const erFlate = tegner.type === 'Polygon';
-    innhold.replaceChildren(
+    fyll(innhold, 
       el(
         'div',
         { class: 'tegnestatus' },
@@ -197,7 +197,7 @@ function renderPanel() {
     return;
   }
   const tegninger = kilde.getFeatures().sort((a, b) => (b.get('opprettet') || '').localeCompare(a.get('opprettet') || ''));
-  innhold.replaceChildren(
+  fyll(innhold, 
     el(
       'div',
       { class: 'knapperad' },

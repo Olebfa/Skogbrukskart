@@ -7,6 +7,15 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.4.2] – 2026-12-08
+
+### Endret
+- Verktøylinjen er samlet i én smal kolonne med tre knapper: Kartlag, Verktøy og
+  Min posisjon. Verktøy åpner en meny med Eiendom, Mål og tegn og Historiske flyfoto.
+
+### Rettet
+- Målepanelet viste «null» når det ikke fantes målinger.
+
 ## [0.4.1] – 2026-12-08
 
 ### Rettet
@@ -136,7 +145,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.1...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.3...v0.3.4

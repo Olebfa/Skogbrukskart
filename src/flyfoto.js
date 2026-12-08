@@ -7,7 +7,7 @@ import { toLonLat, transformExtent } from 'ol/proj.js';
 import { getRenderPixel } from 'ol/render.js';
 
 import { WAYBACK_KONFIG, WAYBACK_TILEMAP, norgeIBilderLenke } from './kilder.js';
-import { $, el, tilstand, melding } from './felles.js';
+import { $, el, tilstand, melding, fyll } from './felles.js';
 import { map, view, velgBakgrunn } from './kart.js';
 import { visPanel, vedApning } from './panel.js';
 
@@ -80,7 +80,7 @@ function oppdaterKart() {
   plasserSkille();
   merkelapp.hidden = !valgt;
   if (valgt) {
-    merkelapp.replaceChildren(
+    fyll(merkelapp, 
       el('button', { class: 'merke-tekst', onclick: () => visPanel('historikkpanel', { veksle: false }) }, `Flyfoto ${valgt.kort}`),
       el('button', { class: 'merke-lukk', 'aria-label': 'Skjul historisk flyfoto', onclick: () => velg(null) }, '✕'),
     );
@@ -304,7 +304,7 @@ function renderPanel() {
     ),
     el('p', { class: 'liten dempet' }, 'Datoen er når bildet ble tatt. Bilder © Esri Wayback og leverandørene.'),
   ];
-  innhold.replaceChildren(...deler.filter(Boolean));
+  fyll(innhold, ...deler.filter(Boolean));
 }
 
 vedApning('historikkpanel', () => {

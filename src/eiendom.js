@@ -6,7 +6,7 @@ import { Style, Fill, Stroke, Circle as CircleStyle } from 'ol/style.js';
 import { getArea } from 'ol/sphere.js';
 
 import { EIENDOM_API, KOMMUNE_API, gardskartLenke } from './kilder.js';
-import { $, el, tilstand, lagre, formaterAreal } from './felles.js';
+import { $, el, tilstand, lagre, formaterAreal, fyll } from './felles.js';
 import { map, view } from './kart.js';
 import { vedApning } from './panel.js';
 
@@ -33,7 +33,7 @@ async function hentKommuner() {
     kommuner = data
       .map((k) => ({ nr: k.kommunenummer, navn: k.kommunenavnNorsk || k.kommunenavn }))
       .sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
-    $('#kommuneliste').replaceChildren(...kommuner.map((k) => el('option', { value: `${k.navn} (${k.nr})` })));
+    fyll($('#kommuneliste'), ...kommuner.map((k) => el('option', { value: `${k.navn} (${k.nr})` })));
   } catch (e) {
     console.warn('Kommuneliste feilet', e);
     kommuner = [];
@@ -92,7 +92,7 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }) {
     const areal = flater.reduce((s, f) => s + getArea(f.getGeometry()), 0);
     const id = { knr, gnr, bnr, fnr: fnr || '0' };
     const tittel = `${knr}-${gnr}/${bnr}${fnr && fnr !== '0' ? '/' + fnr : ''}`;
-    status.replaceChildren(
+    fyll(status, 
       el('strong', {}, `Eiendom ${tittel}`),
       el('br'),
       flater.length
@@ -128,7 +128,7 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }) {
 
 function renderFavoritter() {
   const liste = $('#favoritter');
-  liste.replaceChildren(
+  fyll(liste, 
     ...tilstand.eiendommer.map((e) =>
       el(
         'li',
