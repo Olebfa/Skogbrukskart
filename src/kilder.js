@@ -249,5 +249,14 @@ export function gardskartLenke({ knr, gnr, bnr, fnr }, type = 'grunneiendom') {
   return `https://gardskart.nibio.no/${type}/${knr}/${gnr}/${bnr}/${fnr || 0}`;
 }
 
+// Esri Wayback: alle tidligere utgaver av World Imagery (fra 2014)
+export const WAYBACK_KONFIG = 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json';
+export const WAYBACK_TILEMAP = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tilemap';
+
+// Norge i bilder (Kartverket): utsnitt i UTM33 [xmin, ymin, xmax, ymax]
+export function norgeIBilderLenke([xmin, ymin, xmax, ymax]) {
+  return `https://norgeibilder.no/?xmin=${xmin}&ymin=${ymin}&xmax=${xmax}&ymax=${ymax}&wkid=25833`;
+}
+
 // Kartverkets høydedata (terrenghøyde i punkt)
 export const HOYDE_API = 'https://ws.geonorge.no/hoydedata/v1/punkt';

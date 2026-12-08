@@ -10,6 +10,7 @@ import './posisjon.js';
 import './info.js';
 import './eiendom.js';
 import './tegning.js';
+import './flyfoto.js';
 
 lastWmsBakgrunner();
 lastAktiveLag();

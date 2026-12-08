@@ -7,6 +7,18 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.4.0] – 2026-12-08
+Historiske flyfoto.
+
+### Lagt til
+- Ny knapp «Historiske flyfoto» i verktøylinjen.
+- Finner alle bildeversjonene der kartet er (Esri Wayback, fra rundt 2010 til i dag),
+  med dato bildet ble tatt, oppløsning og leverandør.
+- Velg en versjon for å vise den i kartet. En merkelapp øverst viser hvilket år
+  som vises, og skjuler det igjen.
+- Sammenlign med dagens flyfoto: dra skillelinjen over kartet.
+- Lenke som åpner samme utsnitt i Norge i bilder, for flyfoto tilbake til 1930-tallet.
+
 ## [0.3.4] – 2026-12-08
 UTM-soner og eiendomsknapper.
 
@@ -118,7 +130,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.4...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.1...v0.3.2
