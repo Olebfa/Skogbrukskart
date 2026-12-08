@@ -7,6 +7,18 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.3.4] – 2026-12-08
+UTM-soner og eiendomsknapper.
+
+### Lagt til
+- Koordinater i riktig UTM-sone: 32, 33 eller 35 velges etter hvor punktet er,
+  eller låses til en bestemt sone. Valget huskes, og kopiering tar med sonen.
+- «Skjul grensene» i punktinfo fjerner eiendomsgrensene fra kartet igjen.
+
+### Endret
+- Gårdskart åpner landbrukseiendommen som standard, med egen lenke for bare
+  grunneiendommen. Knappene er mindre.
+
 ## [0.3.3] – 2026-12-08
 Lagmeny med underkategorier.
 
@@ -106,7 +118,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.3...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.0...v0.3.1

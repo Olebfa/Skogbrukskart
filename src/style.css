@@ -329,4 +329,10 @@ button { touch-action: manipulation; }
 .panel.kompakt .stort-tall { font-size: 22px; }
 .punkteiendom { padding: 10px 0; border-bottom: 1px solid var(--linje); line-height: 1.5; }
 .punkteiendom .knapperad { padding: 8px 0 6px; }
-a.lenkeknapp-stor { text-decoration: none; text-align: center; display: inline-block; }
+.smaa-knapper { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0 2px; }
+a.sekundaerknapp { text-decoration: none; display: inline-block; }
+.utmrad { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sonevalg {
+  font: inherit; font-size: 13px; color: var(--dempet); background: var(--flate);
+  border: 0; border-radius: 8px; padding: 3px 6px;
+}

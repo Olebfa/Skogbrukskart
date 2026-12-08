@@ -4,9 +4,7 @@ import { get as getProjection, transform } from 'ol/proj.js';
 import proj4 from 'proj4';
 
 // ---------- Projeksjoner (norske UTM-soner) ----------
-proj4.defs('EPSG:25832', '+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs');
-proj4.defs('EPSG:25833', '+proj=utm +zone=33 +ellps=GRS80 +units=m +no_defs');
-proj4.defs('EPSG:25835', '+proj=utm +zone=35 +ellps=GRS80 +units=m +no_defs');
+for (const sone of [31, 32, 33, 34, 35, 36]) proj4.defs(`EPSG:258${sone}`, `+proj=utm +zone=${sone} +ellps=GRS80 +units=m +no_defs`);
 proj4.defs('EPSG:4258', '+proj=longlat +ellps=GRS80 +no_defs');
 register(proj4);
 // Utstrekning (samme som Kartverket bruker) så kartet kan deles i fliser
@@ -23,6 +21,7 @@ export const tilstand = Object.assign(
     senter: [10.75, 61.0],
     zoom: 6,
     eiendommer: [], // favoritter
+    utmSone: 'auto', // 'auto' eller 32/33/35
   },
   JSON.parse(localStorage.getItem(LAGRING) || '{}'),
 );
@@ -69,12 +68,26 @@ export function formaterAreal(m2) {
   return `${tall(m2 / 1e4, 1)} ha (${tall(m2 / 1000)} daa)`;
 }
 
-/** Koordinat i kartprojeksjonen (EPSG:3857) → tekst i UTM33 og grader */
-export function formaterKoordinat(koord) {
-  const [ost, nord] = transform(koord, 'EPSG:3857', 'EPSG:25833');
+/** UTM-sonene som brukes i Norge (EUREF89): 32 i sør og vest, 33 i midt og nord, 35 i øst-Finnmark */
+export const UTM_SONER = [32, 33, 35];
+
+/** Sonen som passer best for en lengdegrad, etter norsk praksis */
+export function utmSoneFor(lon) {
+  const geometrisk = Math.floor((lon + 180) / 6) + 1;
+  if (geometrisk <= 32) return 32; // inkl. sone 31 på Vestlandet
+  if (geometrisk === 33) return 33;
+  if (geometrisk === 34) return lon < 21 ? 33 : 35;
+  return 35;
+}
+
+/** Koordinat i kartprojeksjonen (EPSG:3857) → tekst i UTM og grader */
+export function formaterKoordinat(koord, valgtSone = tilstand.utmSone) {
   const [lon, lat] = transform(koord, 'EPSG:3857', 'EPSG:4326');
+  const sone = valgtSone && valgtSone !== 'auto' ? Number(valgtSone) : utmSoneFor(lon);
+  const [ost, nord] = transform(koord, 'EPSG:3857', `EPSG:258${sone}`);
   return {
     utm: `Ø ${tall(Math.round(ost))}  N ${tall(Math.round(nord))}`,
+    sone,
     grader: `${lat.toFixed(5)}° N, ${lon.toFixed(5)}° Ø`,
     lat,
     lon,

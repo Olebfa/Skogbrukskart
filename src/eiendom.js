@@ -48,6 +48,18 @@ function tolkKommune(tekst) {
   return treff?.nr || null;
 }
 
+/** Nøkkel for eiendommen som vises i kartet nå (eller null) */
+export let vistEiendom = null;
+export const eiendomNokkel = ({ knr, gnr, bnr, fnr }) => `${knr}-${gnr}/${bnr}/${fnr || 0}`;
+
+/** Fjerner eiendomsgrensene fra kartet */
+export function fjernEiendom() {
+  eiendomKilde.clear();
+  vistEiendom = null;
+  const status = $('#eiendom-status');
+  if (status) status.textContent = '';
+}
+
 export async function sokEiendom({ knr, gnr, bnr, fnr }) {
   const status = $('#eiendom-status');
   status.textContent = 'Søker …';
@@ -69,10 +81,11 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }) {
     });
     if (!objekter.length) {
       status.textContent = 'Fant ingen eiendom med dette nummeret.';
-      return;
+      return false;
     }
     eiendomKilde.clear();
     eiendomKilde.addFeatures(objekter);
+    vistEiendom = eiendomNokkel({ knr, gnr, bnr, fnr });
     view.fit(eiendomKilde.getExtent(), { padding: [60, 40, 60, 40], maxZoom: 17, duration: 600 });
 
     const flater = objekter.filter((f) => /Polygon/.test(f.getGeometry().getType()));
@@ -86,9 +99,9 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }) {
         ? `${flater.length} teig${flater.length > 1 ? 'er' : ''}, ca. ${formaterAreal(areal)}`
         : 'Fant bare et punkt for eiendommen, ikke grensene.',
       el('br'),
-      el('a', { href: gardskartLenke(id), target: '_blank', rel: 'noopener' }, 'Åpne i Gårdskart ↗'),
+      el('a', { href: gardskartLenke(id, 'landbrukseiendom'), target: '_blank', rel: 'noopener' }, 'Åpne i Gårdskart ↗'),
       ' · ',
-      el('a', { href: gardskartLenke(id, 'landbrukseiendom'), target: '_blank', rel: 'noopener' }, 'som landbrukseiendom ↗'),
+      el('a', { href: gardskartLenke(id), target: '_blank', rel: 'noopener' }, 'bare denne grunneiendommen ↗'),
       ' · ',
       el(
         'button',
@@ -105,9 +118,11 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }) {
         'Lagre',
       ),
     );
+    return true;
   } catch (e) {
     console.warn('Eiendomsoppslag feilet', e);
     status.textContent = 'Oppslaget feilet. Sjekk nettforbindelsen og prøv igjen.';
+    return false;
   }
 }
 
@@ -147,10 +162,7 @@ $('#eiendom-skjema').addEventListener('submit', async (e) => {
   sokEiendom({ knr, gnr: f.get('gnr'), bnr: f.get('bnr'), fnr: f.get('fnr') || '' });
 });
 
-$('#eiendom-fjern').addEventListener('click', () => {
-  eiendomKilde.clear();
-  $('#eiendom-status').textContent = '';
-});
+$('#eiendom-fjern').addEventListener('click', fjernEiendom);
 
 vedApning('eiendompanel', hentKommuner);
 renderFavoritter();

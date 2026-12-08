@@ -7,8 +7,9 @@ import WMSGetFeatureInfo from 'ol/format/WMSGetFeatureInfo.js';
 import { Style, Icon } from 'ol/style.js';
 
 import { HOYDE_API, EIENDOM_PUNKT_API, gardskartLenke, tjenesteForLag } from './kilder.js';
-import { sokEiendom } from './eiendom.js';
-import { $, el, tilstand, modus, formaterKoordinat, melding } from './felles.js';
+import { sokEiendom, fjernEiendom, eiendomNokkel } from './eiendom.js';
+import * as eiendom from './eiendom.js';
+import { $, el, tilstand, lagre, modus, formaterKoordinat, melding, UTM_SONER, utmSoneFor } from './felles.js';
 import { map, view } from './kart.js';
 import { olLagFor } from './kartlag.js';
 import { capsData } from './wms.js';
@@ -49,8 +50,29 @@ export function visPunkt(koord) {
   const id = ++teller;
   markorKilde.clear();
   markorKilde.addFeature(new Feature(new Point(koord)));
-  const k = formaterKoordinat(koord);
+  let k = formaterKoordinat(koord);
   const hoyde = el('span', { class: 'dempet' }, 'henter …');
+  const utmTekst = el('span', {}, k.utm);
+  const grader = el('div', { class: 'liten dempet' }, k.grader);
+
+  // Sonevalg: «auto» følger lengdegraden, ellers fast sone
+  const autoSone = utmSoneFor(k.lon);
+  const sonevalg = el(
+    'select',
+    {
+      class: 'sonevalg',
+      'aria-label': 'UTM-sone',
+      onchange: (e) => {
+        tilstand.utmSone = e.target.value === 'auto' ? 'auto' : Number(e.target.value);
+        lagre();
+        k = formaterKoordinat(koord);
+        utmTekst.textContent = k.utm;
+      },
+    },
+    el('option', { value: 'auto' }, `UTM ${autoSone} (auto)`),
+    UTM_SONER.map((z) => el('option', { value: String(z) }, `UTM ${z}`)),
+  );
+  sonevalg.value = String(tilstand.utmSone ?? 'auto');
 
   const kopier = el(
     'button',
@@ -59,7 +81,7 @@ export function visPunkt(koord) {
       'aria-label': 'Kopier koordinater',
       onclick: async () => {
         try {
-          await navigator.clipboard.writeText(`${k.utm} (UTM33) / ${k.grader}`);
+          await navigator.clipboard.writeText(`${k.utm} (UTM${k.sone}, EUREF89) / ${k.grader}`);
           melding('Koordinatene er kopiert.');
         } catch {
           melding('Klarte ikke å kopiere.');
@@ -75,7 +97,7 @@ export function visPunkt(koord) {
     el(
       'div',
       { class: 'koordinater' },
-      el('div', { class: 'rad' }, el('div', {}, el('div', {}, k.utm, el('span', { class: 'liten dempet' }, '  UTM33')), el('div', { class: 'liten dempet' }, k.grader)), kopier),
+      el('div', { class: 'rad' }, el('div', {}, el('div', { class: 'utmrad' }, utmTekst, sonevalg), grader), kopier),
       el('div', { class: 'liten' }, 'Høyde: ', hoyde),
     ),
     eiendomboks,
@@ -136,15 +158,27 @@ function visEiendom(e) {
   if (!e) return [el('span', { class: 'dempet' }, 'Eiendom: ingen registrert eiendom her')];
   if (e.feil) return [el('span', { class: 'dempet' }, 'Eiendom: oppslaget feilet')];
   const tekst = `${e.gnr}/${e.bnr}${e.fnr !== '0' ? '/' + e.fnr : ''}${e.snr ? '/' + e.snr : ''}`;
+  const nokkel = eiendomNokkel(e);
+  const grenseknapp = el('button', { class: 'sekundaerknapp liten' });
+  const oppdater = () => (grenseknapp.textContent = eiendom.vistEiendom === nokkel ? 'Skjul grensene' : 'Vis grensene');
+  grenseknapp.onclick = async () => {
+    if (eiendom.vistEiendom === nokkel) fjernEiendom();
+    else {
+      grenseknapp.textContent = 'Henter …';
+      await sokEiendom(e);
+    }
+    oppdater();
+  };
+  oppdater();
   return [
     el('div', {}, 'Eiendom: ', el('strong', {}, `gnr/bnr ${tekst}`), el('span', { class: 'dempet' }, ` · kommune ${e.knr}`)),
     el(
       'div',
-      { class: 'knapperad' },
-      el('a', { class: 'hovedknapp lenkeknapp-stor', href: gardskartLenke(e), target: '_blank', rel: 'noopener' }, 'Åpne i Gårdskart ↗'),
-      el('button', { class: 'sekundaerknapp', onclick: () => sokEiendom(e) }, 'Vis grensene'),
+      { class: 'smaa-knapper' },
+      el('a', { class: 'sekundaerknapp liten', href: gardskartLenke(e, 'landbrukseiendom'), target: '_blank', rel: 'noopener' }, 'Gårdskart ↗'),
+      grenseknapp,
+      el('a', { class: 'liten', href: gardskartLenke(e), target: '_blank', rel: 'noopener' }, 'bare grunneiendommen ↗'),
     ),
-    el('a', { class: 'liten', href: gardskartLenke(e, 'landbrukseiendom'), target: '_blank', rel: 'noopener' }, 'Åpne som landbrukseiendom i Gårdskart ↗'),
   ];
 }
 
