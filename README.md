@@ -37,9 +37,10 @@ via `.github/workflows/deploy.yml`.
 - Planlagte versjoner ligger som [milepæler](https://github.com/Olebfa/Skogbrukskart/milestones),
   og hver funksjon er en [sak (issue)](https://github.com/Olebfa/Skogbrukskart/issues).
 - Endringer føres i [CHANGELOG.md](CHANGELOG.md) under «Ikke utgitt».
-- Ved utgivelse: flytt punktene til en ny versjonsseksjon, oppdater `version` i
-  `package.json`, og send en tagg (`git tag v0.2.0 && git push origin v0.2.0`).
-  Da lages en [utgivelse](https://github.com/Olebfa/Skogbrukskart/releases) automatisk.
+- Ved utgivelse: flytt punktene til en ny versjonsseksjon i CHANGELOG.md og
+  oppdater `version` i `package.json`. Når det sendes til `main`, lager GitHub
+  Actions tagg og [utgivelse](https://github.com/Olebfa/Skogbrukskart/releases)
+  automatisk.
 - Versjonsnummeret vises under «Feilsøking» nederst i lagpanelet.
 
 ## Kilder og lisens for data

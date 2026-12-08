@@ -1,10 +1,12 @@
 name: Lag utgivelse
 
-# Når en versjonstagg (f.eks. v0.2.0) sendes til GitHub, lages en utgivelse
-# med teksten for den versjonen fra CHANGELOG.md.
+# Når versjonsnummeret i package.json er nytt (det finnes ingen tagg for det),
+# lages tagg og GitHub-utgivelse med teksten for versjonen fra CHANGELOG.md.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,15 +16,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Hent teksten for versjonen fra CHANGELOG.md
+      - name: Finn versjon
+        id: v
         run: |
-          versjon="${GITHUB_REF_NAME#v}"
-          awk -v v="$versjon" '
-            /^## \[/ { if (inne) exit; if (index($0, "[" v "]")) { inne=1; next } }
-            inne { print }
-          ' CHANGELOG.md > notater.md
-          cat notater.md
-      - name: Lag utgivelse
+          versjon=$(node -p "require('./package.json').version")
+          echo "versjon=$versjon" >> "$GITHUB_OUTPUT"
+          if gh release view "v$versjon" >/dev/null 2>&1; then echo "finnes=ja" >> "$GITHUB_OUTPUT"; fi
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notater.md
+      - name: Hent teksten for versjonen fra CHANGELOG.md
+        if: steps.v.outputs.finnes != 'ja'
+        run: |
+          awk -v v="${{ steps.v.outputs.versjon }}" '
+            /^## \[/ { if (inne) exit; if (index($0, "[" v "]")) { inne=1; tittel=$0; next } }
+            /^\[/ { if (inne) exit }
+            inne { print }
+          ' CHANGELOG.md > notater.md
+          grep "^## \[${{ steps.v.outputs.versjon }}\]" CHANGELOG.md | sed 's/^## \[[^]]*\] – [0-9-]* *//' > tittel.txt || true
+          cat notater.md
+      - name: Lag tagg og utgivelse
+        if: steps.v.outputs.finnes != 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v${{ steps.v.outputs.versjon }}"
+          gh release create "$v" --target "$GITHUB_SHA" --title "$v" --notes-file notater.md
