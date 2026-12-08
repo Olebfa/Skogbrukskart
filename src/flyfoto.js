@@ -90,6 +90,7 @@ function oppdaterKart() {
 
 function velg(versjon) {
   valgt = versjon;
+  if (!versjon) sammenlign = false;
   if (versjon) {
     historisk.setSource(
       new XYZ({
@@ -270,8 +271,10 @@ function renderPanel() {
             class: 'bryter',
             checked: sammenlign,
             onchange: (e) => {
-              sammenlign = e.target.checked;
-              if (sammenlign && tilstand.bakgrunn !== 'flyfoto') {
+              // Av: tilbake til dagens flyfoto, uten det gamle bildet
+              if (!e.target.checked) return velg(null);
+              sammenlign = true;
+              if (tilstand.bakgrunn !== 'flyfoto') {
                 velgBakgrunn('flyfoto');
                 melding('Bakgrunnen er byttet til dagens flyfoto.');
               }
