@@ -155,9 +155,18 @@ function tolk(tekst, format) {
 }
 
 function rensEgenskaper(egenskaper) {
-  return Object.fromEntries(
+  const ut = Object.fromEntries(
     Object.entries(egenskaper).filter(([k, v]) => !SKJULTE.has(k) && v != null && v !== '' && typeof v !== 'object'),
   );
+  // Slå sammen kode og beskrivelse: «artype 30» + «artype_beskrivelse Skog» → «artype: Skog (30)»
+  for (const k of Object.keys(ut)) {
+    const besk = Object.keys(ut).find((b) => b.toLowerCase() === `${k.toLowerCase()}_beskrivelse`);
+    if (besk) {
+      ut[k] = `${ut[besk]} (${ut[k]})`;
+      delete ut[besk];
+    }
+  }
+  return ut;
 }
 
 /** MapServer text/plain: «Feature 1:» etterfulgt av «  navn = 'verdi'» */

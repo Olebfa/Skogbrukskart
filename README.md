@@ -11,6 +11,7 @@ Kilden) og Kartverket.
 - Lagoversikten hentes direkte fra tjenestene, så alle lagene deres kan velges
 - Lagmeny med faner, søk, grupper og styring av aktive lag (rekkefølge, synlighet, tegnforklaring)
 - Trykk i kartet: koordinater, høyde og informasjon fra kartlagene
+- Mål avstand og areal i kartet, med høydeprofil langs linjer. Målingene lagres på enheten.
 - Min posisjon (GPS)
 - Eiendomsoppslag på kommune/gnr/bnr/fnr: viser grensene, areal og lenke til Gårdskart.
   Eiendommer kan lagres

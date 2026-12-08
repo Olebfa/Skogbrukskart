@@ -267,3 +267,40 @@ form input {
 .egenskaper th { color: var(--dempet); font-weight: 500; width: 45%; word-break: break-word; }
 .egenskaper td { word-break: break-word; }
 .infotekst { white-space: pre-wrap; font-size: 12px; background: var(--flate); padding: 8px; border-radius: 8px; }
+
+/* ---------- Mål og tegn ---------- */
+.knapperad { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; }
+.knapperad > button { flex: 1; min-width: 0; }
+.sekundaerknapp {
+  background: var(--flate); color: var(--tekst); border: 0; border-radius: 10px;
+  padding: 12px 14px; font-size: 16px; font-weight: 500; cursor: pointer;
+}
+.sekundaerknapp:disabled { opacity: 0.4; }
+.sekundaerknapp.liten { padding: 7px 10px; font-size: 14px; flex: none; }
+.tegnestatus { padding: 8px 0 0; }
+.stort-tall { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
+.tegneliste { list-style: none; padding: 0; margin: 0; }
+.tegneliste li { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--linje); }
+.tegneliste li.valgt { box-shadow: 3px 0 0 #ff9500 inset; padding-left: 8px; }
+.tegning-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; cursor: pointer; }
+.navnefelt {
+  border: 0; background: none; color: var(--tekst); font: inherit; font-size: 16px; font-weight: 600;
+  padding: 2px 0; width: 100%;
+}
+.navnefelt:focus { outline: none; border-bottom: 1px solid var(--aksent); }
+
+/* ---------- Høydeprofil ---------- */
+.panel .profilnavn { text-transform: none; letter-spacing: 0; font-size: 17px; color: var(--tekst); margin: 8px 0; }
+.fliser { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.flis { background: var(--flate); border-radius: 10px; padding: 8px 10px; }
+.flistall { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.avlesning { min-height: 20px; font-variant-numeric: tabular-nums; }
+.profil { width: 100%; height: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.profil .rutenett { stroke: var(--linje); stroke-width: 1; }
+.profil .akse { fill: var(--dempet); font-size: 11px; font-variant-numeric: tabular-nums; }
+.profil .profilflate { fill: var(--aksent); fill-opacity: 0.15; }
+.profil .profillinje { fill: none; stroke: var(--aksent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.profil .korslinje { stroke: var(--dempet); stroke-width: 1; stroke-dasharray: 3 3; }
+.profil .korsprikk { fill: var(--aksent); stroke: var(--bakgrunn); stroke-width: 2; }
+.tabellvisning { margin-top: 8px; }
+button { touch-action: manipulation; }

@@ -69,13 +69,15 @@ document.getElementById('kart').addEventListener(
   { passive: false },
 );
 // Hindre side-zoom ved dobbelttrykk utenfor kartet (knapper, paneler)
-let sisteTrykk = 0;
+// Bare to raske trykk på samme element regnes som dobbelttrykk, ellers
+// ville f.eks. «Ferdig» rett etter et trykk i kartet blitt slukt.
+let sisteTrykk = { tid: 0, mal: null };
 document.addEventListener(
   'touchend',
   (e) => {
     const naa = Date.now();
-    if (naa - sisteTrykk < 300 && !e.target.closest('#kart, input, select, textarea')) e.preventDefault();
-    sisteTrykk = naa;
+    if (naa - sisteTrykk.tid < 300 && e.target === sisteTrykk.mal && !e.target.closest('#kart, input, select, textarea')) e.preventDefault();
+    sisteTrykk = { tid: naa, mal: e.target };
   },
   { passive: false },
 );

@@ -9,6 +9,7 @@ import { startLagmeny } from './lagmeny.js';
 import './posisjon.js';
 import './info.js';
 import './eiendom.js';
+import './tegning.js';
 
 lastWmsBakgrunner();
 lastAktiveLag();
