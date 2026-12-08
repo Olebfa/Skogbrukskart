@@ -36,6 +36,8 @@ export const BAKGRUNNSKART = [
       lag: null, // null = første lag i tjenesten
       matrisesett: ['webmercator', 'EPSG:3857'],
     },
+    // Reserve hvis WMTS-oppsettet ikke kan leses: Norge i bilder som WMS
+    wms: { url: 'https://wms.geonorge.no/skwms1/wms.nib', lag: 'ortofoto' },
     kilde: '© Norge i bilder',
     maksZoom: 19,
   },

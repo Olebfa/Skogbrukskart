@@ -66,24 +66,53 @@ const bakgrunnslag = BAKGRUNNSKART.map((b) => {
 
 // WMTS-bakgrunn: les oppsettet (lag og flisrutenett) fra tjenesten selv
 async function lastWmtsBakgrunn(lag, b) {
+  let grunn;
   try {
     const svar = await fetch(b.wmts.capabilities);
-    if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
+    if (!svar.ok) throw new Error(`tjenesten svarte HTTP ${svar.status}`);
     const caps = new WMTSCapabilities().read(await svar.text());
     const lagliste = caps.Contents.Layer.map((l) => l.Identifier);
     const lagId = b.wmts.lag && lagliste.includes(b.wmts.lag) ? b.wmts.lag : lagliste[0];
     const matrisesett = caps.Contents.TileMatrixSet.map((m) => m.Identifier);
     const sett = matrisesett.find((m) => b.wmts.matrisesett.includes(m)) || matrisesett.find((m) => /3857|mercator|google/i.test(m));
     const valg = optionsFromCapabilities(caps, { layer: lagId, matrixSet: sett });
-    if (!valg) throw new Error('Fant ikke lag/rutenett i tjenesten');
+    if (!valg) throw new Error('fant ikke lag/rutenett i tjenesten');
     valg.attributions = b.kilde;
     valg.crossOrigin = null;
     lag.setSource(new WMTS(valg));
+    return;
   } catch (e) {
-    console.warn('WMTS-bakgrunn feilet', b.id, e);
-    lag.set('feil', true);
-    if (lag.getVisible()) melding(`Klarte ikke å laste ${b.navn.toLowerCase()}.`);
+    grunn = e instanceof TypeError ? 'tjenesten tillot ikke oppslaget (CORS) eller svarte ikke' : e.message;
+    console.warn('WMTS-bakgrunn feilet, prøver WMS', b.id, e);
   }
+  if (b.wms) return bakgrunnFraWms(lag, b, grunn);
+  lag.set('feil', `Klarte ikke å laste ${b.navn.toLowerCase()}: ${grunn}.`);
+  if (lag.getVisible()) melding(lag.get('feil'), 8000);
+}
+
+// Reserve: WMS-bilder trenger ikke lese noe oppsett først (ingen CORS-krav)
+function bakgrunnFraWms(lag, b, wmtsGrunn) {
+  const projeksjoner = ['EPSG:3857', 'EPSG:25833'];
+  const lagKilde = (i) => {
+    const kilde = new TileWMS({
+      url: b.wms.url,
+      params: { LAYERS: b.wms.lag, FORMAT: 'image/jpeg', VERSION: '1.3.0' },
+      projection: projeksjoner[i],
+      attributions: b.kilde,
+      crossOrigin: null,
+    });
+    let ok = 0;
+    let feil = 0;
+    kilde.on('tileloadend', () => ok++);
+    kilde.on('tileloaderror', () => {
+      if (ok || ++feil !== 4) return;
+      if (i + 1 < projeksjoner.length) return lag.setSource(lagKilde(i + 1));
+      lag.set('feil', `Klarte ikke å laste ${b.navn.toLowerCase()}. WMTS: ${wmtsGrunn}. WMS: bildene lastet ikke.`);
+      if (lag.getVisible()) melding(lag.get('feil'), 8000);
+    });
+    return kilde;
+  };
+  lag.setSource(lagKilde(0));
 }
 
 const eiendomKilde = new VectorSource();
@@ -308,7 +337,7 @@ function renderLagvelger() {
               lagre();
               bakgrunnslag.forEach((l) => l.setVisible(l.get('id') === b.id));
               const valgt = bakgrunnslag.find((l) => l.get('id') === b.id);
-              if (valgt.get('feil')) melding(`Klarte ikke å laste ${b.navn.toLowerCase()}.`);
+              if (valgt.get('feil')) melding(valgt.get('feil'), 8000);
               renderLagvelger();
             },
           },
