@@ -7,6 +7,8 @@ import TileLayer from 'ol/layer/Tile.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
 import TileWMS from 'ol/source/TileWMS.js';
+import WMTS, { optionsFromCapabilities } from 'ol/source/WMTS.js';
+import WMTSCapabilities from 'ol/format/WMTSCapabilities.js';
 import VectorSource from 'ol/source/Vector.js';
 import Feature from 'ol/Feature.js';
 import Point from 'ol/geom/Point.js';
@@ -17,7 +19,8 @@ import { Style, Fill, Stroke, Circle as CircleStyle } from 'ol/style.js';
 import { fromLonLat, toLonLat } from 'ol/proj.js';
 import { register } from 'ol/proj/proj4.js';
 import { getArea } from 'ol/sphere.js';
-import { defaults as defaultControls, Attribution } from 'ol/control.js';
+import { defaults as defaultControls, Attribution, Rotate } from 'ol/control.js';
+import { defaults as defaultInteractions } from 'ol/interaction.js';
 import proj4 from 'proj4';
 
 import {
@@ -51,14 +54,37 @@ const tilstand = Object.assign(
 const lagre = () => localStorage.setItem(LAGRING, JSON.stringify(tilstand));
 
 // ---------- Kart ----------
-const bakgrunnslag = BAKGRUNNSKART.map(
-  (b) =>
-    new TileLayer({
-      visible: b.id === tilstand.bakgrunn,
-      source: new XYZ({ url: b.url, maxZoom: b.maksZoom, attributions: b.kilde, crossOrigin: null }),
-      properties: { id: b.id },
-    }),
-);
+const bakgrunnslag = BAKGRUNNSKART.map((b) => {
+  const lag = new TileLayer({
+    visible: b.id === tilstand.bakgrunn,
+    source: b.url ? new XYZ({ url: b.url, maxZoom: b.maksZoom, attributions: b.kilde, crossOrigin: null }) : null,
+    properties: { id: b.id },
+  });
+  if (b.wmts) lastWmtsBakgrunn(lag, b);
+  return lag;
+});
+
+// WMTS-bakgrunn: les oppsettet (lag og flisrutenett) fra tjenesten selv
+async function lastWmtsBakgrunn(lag, b) {
+  try {
+    const svar = await fetch(b.wmts.capabilities);
+    if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
+    const caps = new WMTSCapabilities().read(await svar.text());
+    const lagliste = caps.Contents.Layer.map((l) => l.Identifier);
+    const lagId = b.wmts.lag && lagliste.includes(b.wmts.lag) ? b.wmts.lag : lagliste[0];
+    const matrisesett = caps.Contents.TileMatrixSet.map((m) => m.Identifier);
+    const sett = matrisesett.find((m) => b.wmts.matrisesett.includes(m)) || matrisesett.find((m) => /3857|mercator|google/i.test(m));
+    const valg = optionsFromCapabilities(caps, { layer: lagId, matrixSet: sett });
+    if (!valg) throw new Error('Fant ikke lag/rutenett i tjenesten');
+    valg.attributions = b.kilde;
+    valg.crossOrigin = null;
+    lag.setSource(new WMTS(valg));
+  } catch (e) {
+    console.warn('WMTS-bakgrunn feilet', b.id, e);
+    lag.set('feil', true);
+    if (lag.getVisible()) melding(`Klarte ikke å laste ${b.navn.toLowerCase()}.`);
+  }
+}
 
 const eiendomKilde = new VectorSource();
 const eiendomLag = new VectorLayer({
@@ -86,8 +112,37 @@ const map = new Map({
   view,
   controls: defaultControls({ attribution: false, rotate: false, zoom: false }).extend([
     new Attribution({ collapsible: true, collapsed: true }),
+    // Kompass: vises bare når kartet er rotert, trykk for å snu mot nord
+    new Rotate({ autoHide: true, label: '▲', tipLabel: 'Nord opp' }),
   ]),
+  // Én finger: flytt. To fingre: zoom og roter. Dobbelttrykk: zoom inn.
+  interactions: defaultInteractions({ pinchZoom: true, pinchRotate: true, doubleClickZoom: true, dragPan: true }),
 });
+
+if (import.meta.env.DEV) window.kart = map;
+
+// Hindre at Safari zoomer hele siden i stedet for kartet
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+document.getElementById('kart').addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  },
+  { passive: false },
+);
+// Hindre side-zoom ved dobbelttrykk utenfor kartet (knapper, paneler)
+let sisteTrykk = 0;
+document.addEventListener(
+  'touchend',
+  (e) => {
+    const naa = Date.now();
+    if (naa - sisteTrykk < 300 && !e.target.closest('#kart, input, select, textarea')) e.preventDefault();
+    sisteTrykk = naa;
+  },
+  { passive: false },
+);
 
 map.on('moveend', () => {
   tilstand.senter = toLonLat(view.getCenter());
@@ -252,6 +307,8 @@ function renderLagvelger() {
               tilstand.bakgrunn = b.id;
               lagre();
               bakgrunnslag.forEach((l) => l.setVisible(l.get('id') === b.id));
+              const valgt = bakgrunnslag.find((l) => l.get('id') === b.id);
+              if (valgt.get('feil')) melding(`Klarte ikke å laste ${b.navn.toLowerCase()}.`);
               renderLagvelger();
             },
           },
@@ -441,7 +498,9 @@ function stoppPosisjon() {
   posisjonKilde.clear();
   $('#knapp-posisjon').classList.remove('aktiv');
 }
-map.on('pointerdrag', () => (folgerPosisjon = false));
+map.on('pointerdrag', () => {
+  folgerPosisjon = false;
+});
 
 // ---------- Eiendomsoppslag ----------
 let kommuner = null;

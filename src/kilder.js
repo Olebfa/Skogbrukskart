@@ -1,6 +1,7 @@
 // Alle kartkilder appen bruker. Legg til eller endre her.
 //
-// Bakgrunnskart er flisbaserte (XYZ/WMTS i Web Mercator).
+// Bakgrunnskart er flisbaserte i Web Mercator: enten en XYZ-adresse (`url`)
+// eller en WMTS-tjeneste (`wmts`) som leses automatisk.
 // Kartlag er WMS-tjenester. Appen henter lagoversikten (GetCapabilities)
 // fra hver tjeneste når den starter, så alle lag tjenesten har blir
 // tilgjengelige. `forslag` er lagene som vises øverst i lagvelgeren, og
@@ -28,11 +29,13 @@ export const BAKGRUNNSKART = [
   {
     id: 'flyfoto',
     navn: 'Flyfoto',
-    url:
-      'https://opencache.statkart.no/gatekeeper/gk/gk.open_nib_web_mercator_wmts_v2' +
-      '?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=Nibcache_web_mercator_v2' +
-      '&STYLE=default&FORMAT=image/jpgpng&tileMatrixSet=default028mm' +
-      '&tileMatrix={z}&tileRow={y}&tileCol={x}',
+    // Ny adresse fra 2025 (opencache.statkart.no er stengt). Lag og rutenett
+    // leses fra tjenestens GetCapabilities når appen starter.
+    wmts: {
+      capabilities: 'https://tilecache.norgeibilder.no/wmts/webmercator?SERVICE=WMTS&REQUEST=GetCapabilities',
+      lag: null, // null = første lag i tjenesten
+      matrisesett: ['webmercator', 'EPSG:3857'],
+    },
     kilde: '© Norge i bilder',
     maksZoom: 19,
   },
