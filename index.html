@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <title>Skogbrukskart</title>
+    <meta name="theme-color" content="#1f3d2b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Skogkart" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./ikon-180.png" />
+    <link rel="icon" type="image/png" href="./ikon-192.png" />
+  </head>
+  <body>
+    <div id="kart"></div>
+
+    <div class="verktoy">
+      <button data-panel="lagpanel" aria-label="Kartlag" title="Kartlag">
+        <svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 9.2L2 13.2l10 5 10-5-2-1-8 4-8-4Zm0 4.6-2 1 10 5 10-5-2-1-8 4-8-4Z"/></svg>
+      </button>
+      <button data-panel="eiendompanel" aria-label="Eiendom" title="Eiendom">
+        <svg viewBox="0 0 24 24"><path d="M12 3 3 10v11h6v-6h6v6h6V10l-9-7Z"/></svg>
+      </button>
+      <button id="knapp-posisjon" aria-label="Min posisjon" title="Min posisjon">
+        <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21v-2Zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg>
+      </button>
+    </div>
+
+    <section id="lagpanel" class="panel" hidden>
+      <header><h2>Kartlag</h2><button class="lukk" aria-label="Lukk">✕</button></header>
+      <div id="lagpanel-innhold" class="panel-innhold"></div>
+    </section>
+
+    <section id="eiendompanel" class="panel" hidden>
+      <header><h2>Eiendom</h2><button class="lukk" aria-label="Lukk">✕</button></header>
+      <div class="panel-innhold">
+        <form id="eiendom-skjema" autocomplete="off">
+          <label class="bred">Kommune
+            <input name="kommune" list="kommuneliste" placeholder="Navn eller nummer" required />
+          </label>
+          <datalist id="kommuneliste"></datalist>
+          <div class="tall">
+            <label>Gnr <input name="gnr" inputmode="numeric" pattern="\d+" required /></label>
+            <label>Bnr <input name="bnr" inputmode="numeric" pattern="\d+" required /></label>
+            <label>Fnr <input name="fnr" inputmode="numeric" pattern="\d*" placeholder="0" /></label>
+          </div>
+          <div class="rad">
+            <button type="submit" class="hovedknapp">Vis eiendom</button>
+            <button type="button" id="eiendom-fjern" class="lenkeknapp">Fjern fra kart</button>
+          </div>
+        </form>
+        <p id="eiendom-status"></p>
+        <h3 id="favoritt-tittel" hidden>Lagrede eiendommer</h3>
+        <ul id="favoritter"></ul>
+      </div>
+    </section>
+
+    <div id="melding" role="status" hidden></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

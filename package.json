@@ -1,0 +1,19 @@
+{
+  "name": "skogbrukskart",
+  "version": "1.0.0",
+  "description": "Kartapp for jord- og skogbruk (PWA) med NIBIO- og Kartverket-tjenester",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "ol": "^10.11.0",
+    "proj4": "^2.23.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  },
+  "private": true,
+  "type": "module"
+}

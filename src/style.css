@@ -1,0 +1,131 @@
+:root {
+  --gronn: #1f3d2b;
+  --aksent: #2e7d4f;
+  --bakgrunn: #ffffff;
+  --tekst: #1c1c1e;
+  --dempet: #6b6b70;
+  --linje: #e3e3e6;
+  --topp: env(safe-area-inset-top, 0px);
+  --bunn: env(safe-area-inset-bottom, 0px);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--tekst);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bakgrunn: #1c1c1e;
+    --tekst: #f2f2f7;
+    --dempet: #a1a1a8;
+    --linje: #3a3a3c;
+    --aksent: #4caf73;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+#kart { position: fixed; inset: 0; background: #dde3dc; }
+
+/* Verktøyknapper */
+.verktoy {
+  position: fixed;
+  top: calc(var(--topp) + 12px);
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10;
+}
+.verktoy button {
+  width: 48px; height: 48px;
+  border: 0; border-radius: 14px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  display: grid; place-items: center;
+  cursor: pointer;
+}
+.verktoy svg { width: 26px; height: 26px; fill: currentColor; }
+.verktoy button.aktiv { background: var(--aksent); color: #fff; }
+
+/* Paneler (ark nederfra) */
+.panel {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  max-height: 70vh;
+  background: var(--bakgrunn);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.25);
+  z-index: 20;
+  display: flex; flex-direction: column;
+  padding-bottom: var(--bunn);
+}
+@media (min-width: 700px) {
+  .panel { left: 12px; right: auto; width: 380px; bottom: 12px; border-radius: 18px; max-height: calc(100vh - 24px); }
+}
+.panel[hidden] { display: none; }
+.panel header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px 6px;
+  border-bottom: 1px solid var(--linje);
+}
+.panel h2 { margin: 0; font-size: 18px; }
+.panel h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dempet); }
+.panel-innhold { overflow-y: auto; padding: 4px 16px 16px; -webkit-overflow-scrolling: touch; }
+.lukk { border: 0; background: none; font-size: 20px; color: var(--dempet); padding: 6px 10px; cursor: pointer; }
+
+.segment { display: flex; border: 1px solid var(--linje); border-radius: 10px; overflow: hidden; }
+.segment button {
+  flex: 1; padding: 9px 4px; border: 0; background: none; color: var(--tekst); font-size: 14px; cursor: pointer;
+}
+.segment button + button { border-left: 1px solid var(--linje); }
+.segment button.valgt { background: var(--aksent); color: #fff; }
+
+.tjeneste { padding: 8px 0; border-bottom: 1px solid var(--linje); }
+.tjeneste-navn { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+.lagvalg { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 15px; }
+.lagvalg input { width: 20px; height: 20px; accent-color: var(--aksent); flex: none; }
+details { margin: 2px 0; }
+details > summary { cursor: pointer; color: var(--aksent); font-size: 14px; padding: 6px 0; }
+details .lagvalg { padding-left: 4px; }
+
+.aktivt-lag { padding: 8px 0; border-bottom: 1px solid var(--linje); }
+.aktivt-lag input[type='range'] { flex: 1; margin-left: 12px; accent-color: var(--aksent); }
+.tegnforklaring { max-width: 100%; background: #fff; border-radius: 6px; padding: 4px; }
+
+.rad { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.liten { font-size: 13px; }
+.dempet { color: var(--dempet); }
+.advarsel { font-size: 13px; }
+.lenkeknapp { border: 0; background: none; color: var(--aksent); font-size: 15px; padding: 6px 4px; cursor: pointer; }
+.lenkeknapp.dempet { color: var(--dempet); }
+a { color: var(--aksent); }
+
+/* Eiendomsskjema */
+form label { display: flex; flex-direction: column; font-size: 13px; color: var(--dempet); gap: 4px; }
+form .bred { margin: 10px 0; }
+form input {
+  font-size: 17px; /* ≥16px hindrer zoom på iOS */
+  padding: 10px; border: 1px solid var(--linje); border-radius: 10px;
+  background: var(--bakgrunn); color: var(--tekst); width: 100%;
+}
+.tall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.hovedknapp {
+  background: var(--aksent); color: #fff; border: 0; border-radius: 10px;
+  padding: 12px 18px; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+#eiendom-status { line-height: 1.5; }
+#favoritter { list-style: none; padding: 0; margin: 0; }
+#favoritter li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--linje); }
+
+/* Melding */
+#melding {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  top: calc(var(--topp) + 12px);
+  max-width: min(90vw, 420px);
+  background: rgba(28, 28, 30, 0.92); color: #fff;
+  padding: 10px 14px; border-radius: 12px; font-size: 14px; z-index: 30;
+}
+
+/* OpenLayers */
+.ol-attribution { bottom: calc(var(--bunn) + 6px); right: 6px; }
+.ol-attribution.ol-uncollapsible { bottom: calc(var(--bunn) + 6px); }
