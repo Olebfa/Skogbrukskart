@@ -9,7 +9,8 @@ Kilden) og Kartverket.
 - Kartlag fra NIBIO, gruppert som Jordbruk / Skog / Eiendom: AR5, jordsmonn,
   dyrkbar jord, SR16, MiS og eiendomsgrenser fra matrikkelen
 - Lagoversikten hentes direkte fra tjenestene, så alle lagene deres kan velges
-- Gjennomsiktighet og tegnforklaring for hvert lag
+- Lagmeny med faner, søk, grupper og styring av aktive lag (rekkefølge, synlighet, tegnforklaring)
+- Trykk i kartet: koordinater, høyde og informasjon fra kartlagene
 - Min posisjon (GPS)
 - Eiendomsoppslag på kommune/gnr/bnr/fnr: viser grensene, areal og lenke til Gårdskart.
   Eiendommer kan lagres

@@ -123,3 +123,6 @@ export const KOMMUNE_API = 'https://ws.geonorge.no/kommuneinfo/v1/kommuner';
 export function gardskartLenke({ knr, gnr, bnr, fnr }) {
   return `https://gardskart.nibio.no/landbruk/${knr}/${gnr}/${bnr}/${fnr || 0}`;
 }
+
+// Kartverkets høydedata (terrenghøyde i punkt)
+export const HOYDE_API = 'https://ws.geonorge.no/hoydedata/v1/punkt';

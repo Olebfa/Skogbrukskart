@@ -7,6 +7,24 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.2.0] – 2026-12-08
+Lagmeny og kartinfo.
+
+### Lagt til
+- Ny lagmeny med faner: Bakgrunn, Kartlag og Aktive.
+- Søk i alle kartlag på tvers av tjenester.
+- Grupper (Jordbruk, Skog, Eiendom) som kan foldes sammen, med antall lag som er på.
+- Aktive lag: skjul/vis, rekkefølge (opp/ned), synlighet i prosent, tegnforklaring
+  og «Slå av alle».
+- Tall på lagknappen som viser hvor mange lag som er på.
+- Trykk i kartet: markør, koordinater (UTM33 og grader) med kopiering, høyde over
+  havet og informasjon om punktet fra alle synlige kartlag.
+- Paneler kan dras opp og ned i håndtaket, eller ned for å lukkes.
+
+### Endret
+- Koden er delt i moduler (kart, kartlag, lagmeny, info, posisjon, eiendom, panel).
+- Areal vises i m², dekar eller hektar etter størrelse.
+
 ## [0.1.0] – 2026-12-08
 Første prototyp.
 
@@ -22,5 +40,6 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.1.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Olebfa/Skogbrukskart/releases/tag/v0.1.0

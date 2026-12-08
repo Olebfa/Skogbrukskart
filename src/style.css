@@ -5,6 +5,7 @@
   --tekst: #1c1c1e;
   --dempet: #6b6b70;
   --linje: #e3e3e6;
+  --flate: #f2f2f5;
   --topp: env(safe-area-inset-top, 0px);
   --bunn: env(safe-area-inset-bottom, 0px);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -17,6 +18,7 @@
     --tekst: #f2f2f7;
     --dempet: #a1a1a8;
     --linje: #3a3a3c;
+    --flate: #2c2c2e;
     --aksent: #4caf73;
   }
 }
@@ -92,6 +94,15 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .panel h2 { margin: 0; font-size: 18px; }
 .panel h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dempet); }
+.panel { height: 45%; }
+#lagpanel { height: 62%; }
+.panel.dras { transition: none; }
+.panel-topp { position: relative; touch-action: none; cursor: grab; }
+.handtak {
+  position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+  width: 38px; height: 5px; border-radius: 3px; background: var(--linje);
+}
+@media (min-width: 700px) { .panel { height: auto; } .handtak { display: none; } }
 .panel-innhold { overflow-y: auto; padding: 4px 16px 16px; -webkit-overflow-scrolling: touch; }
 .lukk { border: 0; background: none; font-size: 20px; color: var(--dempet); padding: 6px 10px; cursor: pointer; }
 
@@ -154,3 +165,105 @@ form input {
 
 .feilsoking ul { padding-left: 18px; word-break: break-word; }
 .feilsoking li { margin-bottom: 6px; }
+
+/* ---------- Lagmeny ---------- */
+.meny-topp {
+  position: sticky; top: 0; z-index: 2; background: var(--bakgrunn);
+  margin: 0 -16px; padding: 0 16px; border-bottom: 1px solid var(--linje);
+}
+#lagpanel-innhold { padding-top: 0; }
+.faner { display: flex; gap: 4px; padding: 10px 0 8px; }
+.faner button {
+  flex: 1; padding: 9px 4px; border: 0; border-radius: 10px;
+  background: var(--flate); color: var(--tekst); font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.faner button.valgt { background: var(--aksent); color: #fff; }
+
+.kortliste { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.valgkort {
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  padding: 12px; border: 1px solid var(--linje); border-radius: 12px;
+  background: var(--bakgrunn); color: var(--tekst); font-size: 15px; cursor: pointer;
+}
+.valgkort.valgt { border-color: var(--aksent); box-shadow: 0 0 0 1px var(--aksent) inset; }
+.radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--linje); flex: none; }
+.valgkort.valgt .radio { border: 6px solid var(--aksent); }
+.kort-tekst, .lagrad-tekst { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+
+.sokefelt {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 10px;
+  padding: 0 10px; border: 1px solid var(--linje); border-radius: 10px; color: var(--dempet);
+}
+.sokefelt input { border: 0; padding: 10px 0; flex: 1; font-size: 16px; background: none; color: var(--tekst); outline: none; }
+
+.gruppe { border-bottom: 1px solid var(--linje); }
+.gruppe > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  list-style: none; padding: 13px 2px; font-size: 16px; font-weight: 600; color: var(--tekst);
+}
+.gruppe > summary::-webkit-details-marker { display: none; }
+.gruppe > summary::after { content: '›'; font-size: 22px; color: var(--dempet); transition: transform 0.15s; margin-left: 8px; }
+.gruppe[open] > summary::after { transform: rotate(90deg); }
+.gruppe > summary > span:first-child { flex: 1; }
+.merke {
+  background: var(--aksent); color: #fff; font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 10px;
+}
+.gruppe .tjeneste { border: 0; padding: 4px 0 10px 2px; }
+.tjeneste-navn { font-size: 13px; font-weight: 600; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.03em; margin: 4px 0; }
+.advarsel-tekst { color: #d32f2f; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.flere > summary { font-size: 14px; }
+
+.lagrad { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 15px; cursor: pointer; }
+.lagrad.aktiv { font-weight: 600; }
+.sokeliste .lagrad { border-bottom: 1px solid var(--linje); }
+
+/* Bryter (av/på) */
+.bryter {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 0;
+  width: 44px; height: 26px; border-radius: 13px; background: var(--linje);
+  position: relative; transition: background 0.15s; cursor: pointer;
+}
+.bryter::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.15s;
+}
+.bryter:checked { background: var(--aksent); }
+.bryter:checked::after { transform: translateX(18px); }
+
+/* Aktive lag */
+.aktivt-lag { padding: 10px 0; border-bottom: 1px solid var(--linje); }
+.aktivt-lag.skjult .lagrad-tekst { opacity: 0.5; }
+.aktivt-lag .rad { justify-content: flex-start; }
+.opasitet { margin-top: 4px; color: var(--dempet); }
+.opasitet input { flex: 1; accent-color: var(--aksent); }
+.prosent { width: 42px; text-align: right; }
+.forklaring > summary { font-size: 14px; }
+.ikonknapp {
+  border: 0; background: none; color: var(--tekst); padding: 6px; border-radius: 8px;
+  display: grid; place-items: center; cursor: pointer; flex: none;
+}
+.ikonknapp:disabled { opacity: 0.25; }
+.ikonknapp:active { background: var(--flate); }
+.ikon { display: inline-grid; place-items: center; }
+.ikon svg { width: 22px; height: 22px; fill: currentColor; }
+.tom { text-align: center; padding: 20px 0; color: var(--dempet); }
+
+/* Merke på lagknappen */
+.verktoy button { position: relative; }
+.knappmerke {
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 10px; background: #e53935; color: #fff; font-size: 12px; font-weight: 700;
+  display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bakgrunn);
+}
+
+/* ---------- Info om punkt ---------- */
+.koordinater { padding: 10px 0; border-bottom: 1px solid var(--linje); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.punkthandlinger { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; }
+.infoseksjon h3 { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--tekst); margin: 14px 0 6px; }
+.infoseksjon h3 .dempet { font-weight: 400; font-size: 13px; }
+.egenskaper { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.egenskaper th, .egenskaper td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--linje); vertical-align: top; }
+.egenskaper th { color: var(--dempet); font-weight: 500; width: 45%; word-break: break-word; }
+.egenskaper td { word-break: break-word; }
+.infotekst { white-space: pre-wrap; font-size: 12px; background: var(--flate); padding: 8px; border-radius: 8px; }
