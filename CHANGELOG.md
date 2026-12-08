@@ -7,6 +7,17 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.3.3] – 2026-12-08
+Lagmeny med underkategorier.
+
+### Endret
+- Hver tjeneste i lagmenyen kan foldes sammen, og viser hvor mange lag den har
+  eller hvor mange som er på.
+- Store tjenester er delt i underkategorier: SR16 (volum og biomasse, treslag og
+  bonitet, høyde og diameter, tetthet), MiS (livsmiljøer og nøkkelbiotoper, død ved
+  og trær, terreng og vegetasjon), dyrkbar jord og jordsmonn.
+- Bokser med lag som er på, er åpne når menyen åpnes. Ellers er de lukket.
+
 ## [0.3.2] – 2026-12-08
 Eiendom og Gårdskart fra et punkt.
 
@@ -95,7 +106,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.2...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.2.0...v0.3.0

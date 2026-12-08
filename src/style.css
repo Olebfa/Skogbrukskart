@@ -121,8 +121,6 @@ input { -webkit-user-select: text; user-select: text; }
 .segment button + button { border-left: 1px solid var(--linje); }
 .segment button.valgt { background: var(--aksent); color: #fff; }
 
-.tjeneste { padding: 8px 0; border-bottom: 1px solid var(--linje); }
-.tjeneste-navn { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
 .lagvalg { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 15px; }
 .lagvalg input { width: 20px; height: 20px; accent-color: var(--aksent); flex: none; }
 details { margin: 2px 0; }
@@ -217,8 +215,24 @@ form input {
   background: var(--aksent); color: #fff; font-size: 12px; font-weight: 600;
   padding: 2px 8px; border-radius: 10px;
 }
-.gruppe .tjeneste { border: 0; padding: 4px 0 10px 2px; }
-.tjeneste-navn { font-size: 13px; font-weight: 600; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.03em; margin: 4px 0; }
+/* Tjeneste og underkategori: sammenleggbare bokser inni gruppen */
+.tjeneste, .underkategori { margin: 0; padding: 0; border: 0; }
+.tjeneste-navn { margin: 0; }
+.tjeneste > summary, .underkategori > summary {
+  display: flex; align-items: center; gap: 8px; list-style: none; color: var(--tekst);
+}
+.tjeneste > summary::-webkit-details-marker, .underkategori > summary::-webkit-details-marker { display: none; }
+.tjeneste > summary::before, .underkategori > summary::before {
+  content: '›'; font-size: 20px; line-height: 1; color: var(--dempet); width: 12px; flex: none; transition: transform 0.15s;
+}
+.tjeneste[open] > summary::before, .underkategori[open] > summary::before { transform: rotate(90deg); }
+.tjeneste > summary { padding: 10px 2px; font-size: 15px; font-weight: 600; border-top: 1px solid var(--linje); }
+.tjeneste > summary > .tjeneste-navn { flex: 1; }
+.tjeneste > :not(summary) { margin-left: 20px; }
+.underkategori > summary { padding: 8px 0; font-size: 14px; font-weight: 500; color: var(--dempet); }
+.underkategori > summary > span:first-child { flex: 1; }
+.underkategori > .lagrad { margin-left: 20px; }
+.antall { min-width: 20px; text-align: right; }
 .advarsel-tekst { color: #d32f2f; text-transform: none; letter-spacing: 0; font-weight: 400; }
 .flere > summary { font-size: 14px; }
 

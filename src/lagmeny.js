@@ -11,7 +11,6 @@ let fane = tilstand.aktive.length ? 'aktive' : 'lag';
 let sok = '';
 const apneGrupper = new Set(GRUPPER.filter((g) => tjenesterIGruppe(g).some((t) => antallAktive(t))));
 if (!apneGrupper.size) apneGrupper.add(GRUPPER[0]);
-const apneTjenester = new Set();
 
 function tjenesterIGruppe(g) {
   return TJENESTER.filter((t) => t.gruppe === g);
@@ -186,36 +185,83 @@ function renderGrupper() {
   );
 }
 
+/**
+ * Åpen/lukket for tjenester og underkategorier. Det brukeren har valgt huskes;
+ * ellers er en boks åpen hvis den har lag som er på.
+ */
+const valgtApen = new Map(); // nøkkel -> true/false
+function folder(nokkel, harAktive, summary, innhold, klasse) {
+  return el(
+    'details',
+    {
+      class: klasse,
+      open: valgtApen.has(nokkel) ? valgtApen.get(nokkel) : harAktive,
+      ontoggle: (e) => valgtApen.set(nokkel, e.target.open),
+    },
+    summary,
+    innhold,
+  );
+}
+
+const telleMerke = (paa, totalt) =>
+  el('span', { class: paa ? 'merke' : 'liten dempet antall' }, paa ? `${paa} på` : String(totalt));
+
 function renderTjeneste(t) {
   const { forslag, ovrige } = lagForTjeneste(t);
   const status = tjenesteStatus[t.id];
-  const nokkel = t.id;
-  return el(
-    'div',
-    { class: 'tjeneste' },
+  const alle = [...forslag, ...ovrige];
+  const paa = alle.filter((l) => kartlag.erAktiv(t.url, l.lag)).length;
+
+  // Lag uten underkategori først, så hver underkategori i rekkefølge
+  const innhold = [];
+  const kategorier = new Map();
+  for (const l of forslag) {
+    if (!l.under) innhold.push(lagrad(t, l));
+    else (kategorier.get(l.under) || kategorier.set(l.under, []).get(l.under)).push(l);
+  }
+  for (const [navn, lag] of kategorier) {
+    const n = lag.filter((l) => kartlag.erAktiv(t.url, l.lag)).length;
+    innhold.push(
+      folder(
+        `${t.id}|${navn}`,
+        n > 0,
+        el('summary', {}, el('span', {}, navn), telleMerke(n, lag.length)),
+        lag.map((l) => lagrad(t, l)),
+        'underkategori',
+      ),
+    );
+  }
+  if (ovrige.length) {
+    const n = ovrige.filter((l) => kartlag.erAktiv(t.url, l.lag)).length;
+    innhold.push(
+      folder(
+        `${t.id}|ovrige`,
+        n > 0,
+        el('summary', {}, el('span', {}, forslag.length ? 'Andre lag' : 'Velg lag'), telleMerke(n, ovrige.length)),
+        ovrige.map((l) => lagrad(t, l)),
+        'underkategori',
+      ),
+    );
+  }
+  if (!alle.length && status === 'feil') innhold.push(el('p', { class: 'liten dempet' }, 'Tjenesten svarer ikke. Se «Feilsøking» nederst.'));
+
+  return folder(
+    t.id,
+    paa > 0,
     el(
-      'div',
-      { class: 'tjeneste-navn' },
-      t.navn,
-      status === 'laster' ? el('span', { class: 'liten dempet' }, ' henter …') : null,
-      status === 'feil' ? el('span', { class: 'liten advarsel-tekst' }, ' utilgjengelig') : null,
+      'summary',
+      {},
+      el(
+        'span',
+        { class: 'tjeneste-navn' },
+        t.navn,
+        status === 'laster' ? el('span', { class: 'liten dempet' }, ' henter …') : null,
+        status === 'feil' ? el('span', { class: 'liten advarsel-tekst' }, ' utilgjengelig') : null,
+      ),
+      telleMerke(paa, alle.length),
     ),
-    forslag.map((l) => lagrad(t, l)),
-    ovrige.length
-      ? el(
-          'details',
-          {
-            class: 'flere',
-            open: apneTjenester.has(nokkel) || (!forslag.length && ovrige.some((l) => kartlag.erAktiv(t.url, l.lag))),
-            ontoggle: (e) => (e.target.open ? apneTjenester.add(nokkel) : apneTjenester.delete(nokkel)),
-          },
-          el('summary', {}, forslag.length ? `Flere lag (${ovrige.length})` : `Velg lag (${ovrige.length})`),
-          ovrige.map((l) => lagrad(t, l)),
-        )
-      : null,
-    !forslag.length && !ovrige.length && status === 'feil'
-      ? el('p', { class: 'liten dempet' }, 'Tjenesten svarer ikke. Se «Feilsøking» nederst.')
-      : null,
+    innhold,
+    'tjeneste',
   );
 }
 
