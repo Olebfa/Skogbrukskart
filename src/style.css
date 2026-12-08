@@ -313,3 +313,6 @@ form input {
 .tabellvisning { margin-top: 8px; }
 button { touch-action: manipulation; }
 .panel.kompakt .stort-tall { font-size: 22px; }
+.punkteiendom { padding: 10px 0; border-bottom: 1px solid var(--linje); line-height: 1.5; }
+.punkteiendom .knapperad { padding: 8px 0 6px; }
+a.lenkeknapp-stor { text-decoration: none; text-align: center; display: inline-block; }

@@ -238,9 +238,14 @@ export function lagnavn(url, lag) {
 export const EIENDOM_API = 'https://ws.geonorge.no/eiendom/v1/geokoding';
 export const KOMMUNE_API = 'https://ws.geonorge.no/kommuneinfo/v1/kommuner';
 
-// Gårdskart hos NIBIO (adresseformatet er ikke bekreftet)
-export function gardskartLenke({ knr, gnr, bnr, fnr }) {
-  return `https://gardskart.nibio.no/landbruk/${knr}/${gnr}/${bnr}/${fnr || 0}`;
+// Eiendom i et punkt (teig som dekker punktet)
+export const EIENDOM_PUNKT_API = 'https://ws.geonorge.no/eiendom/v1/punkt';
+
+// Gårdskart hos NIBIO. Adressene er hentet fra Gårdskart sin egen ruting:
+// «grunneiendom» er én matrikkelenhet, «landbrukseiendom» er hele
+// landbrukseiendommen den inngår i.
+export function gardskartLenke({ knr, gnr, bnr, fnr }, type = 'grunneiendom') {
+  return `https://gardskart.nibio.no/${type}/${knr}/${gnr}/${bnr}/${fnr || 0}`;
 }
 
 // Kartverkets høydedata (terrenghøyde i punkt)

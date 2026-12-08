@@ -6,7 +6,8 @@ import Point from 'ol/geom/Point.js';
 import WMSGetFeatureInfo from 'ol/format/WMSGetFeatureInfo.js';
 import { Style, Icon } from 'ol/style.js';
 
-import { HOYDE_API, tjenesteForLag } from './kilder.js';
+import { HOYDE_API, EIENDOM_PUNKT_API, gardskartLenke, tjenesteForLag } from './kilder.js';
+import { sokEiendom } from './eiendom.js';
 import { $, el, tilstand, modus, formaterKoordinat, melding } from './felles.js';
 import { map, view } from './kart.js';
 import { olLagFor } from './kartlag.js';
@@ -69,6 +70,7 @@ export function visPunkt(koord) {
   );
 
   const lagboks = el('div', { class: 'infolag' });
+  const eiendomboks = el('div', { class: 'punkteiendom liten' }, el('span', { class: 'dempet' }, 'Eiendom: henter …'));
   $('#infopanel-innhold').replaceChildren(
     el(
       'div',
@@ -76,10 +78,16 @@ export function visPunkt(koord) {
       el('div', { class: 'rad' }, el('div', {}, el('div', {}, k.utm, el('span', { class: 'liten dempet' }, '  UTM33')), el('div', { class: 'liten dempet' }, k.grader)), kopier),
       el('div', { class: 'liten' }, 'Høyde: ', hoyde),
     ),
+    eiendomboks,
     ...(handlinger.length ? [el('div', { class: 'punkthandlinger' }, handlinger.map((fn) => fn(koord)))] : []),
     lagboks,
   );
   visPanel('infopanel', { veksle: false });
+
+  hentEiendom(k).then((e) => {
+    if (id !== teller) return;
+    eiendomboks.replaceChildren(...visEiendom(e));
+  });
 
   hentHoyde(k).then((z) => {
     if (id !== teller) return;
@@ -103,6 +111,41 @@ export function visPunkt(koord) {
       innhold.replaceChildren(...visResultat(resultat));
     });
   }
+}
+
+async function hentEiendom({ lat, lon }) {
+  try {
+    const svar = await medTidsavbrudd(`${EIENDOM_PUNKT_API}?koordsys=4258&nord=${lat}&ost=${lon}&radius=1&treffPerSide=5`);
+    if (!svar.ok) return { feil: true };
+    const data = await svar.json();
+    const treff = (data.eiendom || []).sort((a, b) => (a.meterFraPunkt ?? 0) - (b.meterFraPunkt ?? 0))[0];
+    if (!treff) return null;
+    return {
+      knr: treff.kommunenummer,
+      gnr: String(treff.gardsnummer),
+      bnr: String(treff.bruksnummer),
+      fnr: String(treff.festenummer || 0),
+      snr: treff.seksjonsnummer || 0,
+    };
+  } catch {
+    return { feil: true };
+  }
+}
+
+function visEiendom(e) {
+  if (!e) return [el('span', { class: 'dempet' }, 'Eiendom: ingen registrert eiendom her')];
+  if (e.feil) return [el('span', { class: 'dempet' }, 'Eiendom: oppslaget feilet')];
+  const tekst = `${e.gnr}/${e.bnr}${e.fnr !== '0' ? '/' + e.fnr : ''}${e.snr ? '/' + e.snr : ''}`;
+  return [
+    el('div', {}, 'Eiendom: ', el('strong', {}, `gnr/bnr ${tekst}`), el('span', { class: 'dempet' }, ` · kommune ${e.knr}`)),
+    el(
+      'div',
+      { class: 'knapperad' },
+      el('a', { class: 'hovedknapp lenkeknapp-stor', href: gardskartLenke(e), target: '_blank', rel: 'noopener' }, 'Åpne i Gårdskart ↗'),
+      el('button', { class: 'sekundaerknapp', onclick: () => sokEiendom(e) }, 'Vis grensene'),
+    ),
+    el('a', { class: 'liten', href: gardskartLenke(e, 'landbrukseiendom'), target: '_blank', rel: 'noopener' }, 'Åpne som landbrukseiendom i Gårdskart ↗'),
+  ];
 }
 
 async function hentHoyde({ lat, lon }) {

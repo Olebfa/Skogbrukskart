@@ -88,6 +88,8 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }) {
       el('br'),
       el('a', { href: gardskartLenke(id), target: '_blank', rel: 'noopener' }, 'Åpne i Gårdskart ↗'),
       ' · ',
+      el('a', { href: gardskartLenke(id, 'landbrukseiendom'), target: '_blank', rel: 'noopener' }, 'som landbrukseiendom ↗'),
+      ' · ',
       el(
         'button',
         {

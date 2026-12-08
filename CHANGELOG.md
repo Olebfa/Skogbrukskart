@@ -7,6 +7,17 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.3.2] – 2026-12-08
+Eiendom og Gårdskart fra et punkt.
+
+### Lagt til
+- Trykk i kartet viser eiendommen (gnr/bnr) i punktet, med knappene
+  «Åpne i Gårdskart» og «Vis grensene», og lenke til landbrukseiendommen.
+
+### Rettet
+- Lenken til Gårdskart pekte til en adresse som ikke finnes. Den bruker nå
+  Gårdskart sine egne adresser (grunneiendom og landbrukseiendom).
+
 ## [0.3.1] – 2026-12-08
 Ryddigere kartlag, skogbruksplan og bedre paneler. Testet mot de ekte tjenestene.
 
@@ -84,7 +95,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.1...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.1.0...v0.2.0
