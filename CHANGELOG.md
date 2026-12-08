@@ -7,6 +7,14 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.5.1] – 2026-12-08
+
+### Rettet
+- Høydeprofilen for et spor med pauser tegnet en rett strek over hoppet mellom
+  delene, så lengden ble for lang. Nå følges bare delene du faktisk gikk.
+- «Til sporene» i høydeprofilen går tilbake til GPS-spor (ikke til Mål og tegn).
+- Spor som hentes inn fra en eksportfil vises med en gang, uten omstart.
+
 ## [0.5.0] – 2026-12-08
 Feltarbeid.
 

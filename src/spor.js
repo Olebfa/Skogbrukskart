@@ -7,7 +7,6 @@
 import VectorLayer from 'ol/layer/Vector.js';
 import VectorSource from 'ol/source/Vector.js';
 import Feature from 'ol/Feature.js';
-import LineString from 'ol/geom/LineString.js';
 import MultiLineString from 'ol/geom/MultiLineString.js';
 import { fromLonLat } from 'ol/proj.js';
 import { getDistance } from 'ol/sphere.js';
@@ -245,7 +244,7 @@ const flis = (etikett, verdi, varsel) =>
   el('div', { class: `flis${varsel ? ' varsel' : ''}` }, el('div', { class: 'liten dempet' }, etikett), el('div', { class: 'flistall' }, verdi));
 
 function sporFeature(s) {
-  const f = new Feature(new LineString(s.punkter.map((p) => fromLonLat([p.lon, p.lat]))));
+  const f = new Feature(geometri(s));
   f.set('navn', s.navn);
   return f;
 }
@@ -347,7 +346,7 @@ function renderPanel() {
                 `${new Date(s.start).toLocaleDateString('nb', { day: 'numeric', month: 'short', year: 'numeric' })} · ${formaterLengde(s.lengde || lengde(s))} · ${formaterTid(s.tidForPause || 0)}`,
               ),
             ),
-            el('button', { class: 'sekundaerknapp liten', onclick: () => visProfil(sporFeature(s)) }, 'Profil'),
+            el('button', { class: 'sekundaerknapp liten', onclick: () => visProfil(sporFeature(s), { tilbake: 'sporpanel', tilbakeTekst: 'Til sporene' }) }, 'Profil'),
             el('button', { class: 'sekundaerknapp liten', onclick: () => eksporter([s]) }, 'GPX'),
             el(
               'button',
@@ -375,6 +374,14 @@ function renderPanel() {
 }
 
 vedApning('sporpanel', renderPanel);
+
+/** Leser lagrede spor på nytt (etter import) */
+export async function lastSporPaaNytt() {
+  const alle = await lager.alle(lager.SPOR);
+  lagrede = alle.filter((s) => s.status === 'ferdig').sort((a, b) => b.start - a.start);
+  tegn();
+  renderPanel();
+}
 
 // ---------- Oppstart ----------
 (async () => {

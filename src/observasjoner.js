@@ -14,7 +14,7 @@ import { visPanel, vedApning, vedLukking, apentPanel } from './panel.js';
 import { leggTilPunkthandling, fangKlikk } from './info.js';
 import { sistePosisjon } from './posisjon.js';
 import * as lager from './lager.js';
-import { segmenter } from './spor.js';
+import { segmenter, lastSporPaaNytt } from './spor.js';
 import { lagGpx, lagZip, lesZip, delFil, filnavnDato } from './eksport.js';
 
 export const KATEGORIER = [
@@ -332,7 +332,8 @@ async function importer(fil) {
     observasjoner.sort((a, b) => b.opprettet - a.opprettet);
     tegn();
     render();
-    melding(`Hentet inn ${nyeObs} observasjoner og ${nyeSpor} spor.${nyeSpor ? ' Start appen på nytt for å se sporene.' : ''}`, 6000);
+    if (nyeSpor) await lastSporPaaNytt();
+    melding(`Hentet inn ${nyeObs} observasjoner og ${nyeSpor} spor.`, 5000);
   } catch (e) {
     console.warn('Import feilet', e);
     melding(`Klarte ikke å lese filen: ${e.message}`, 6000);

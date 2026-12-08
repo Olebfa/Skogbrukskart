@@ -36,15 +36,29 @@ vedLukking('profilpanel', () => markorKilde.clear());
 
 let teller = 0;
 
-/** Lager prøvepunkter langs linjen. Avstand fra start i meter (geodetisk). */
+/**
+ * Lager prøvepunkter langs linjen. Avstand fra start i meter (geodetisk).
+ * For flerdelte linjer (spor med pauser) følges hver del, og hoppene mellom
+ * delene telles ikke med.
+ */
 export function provepunkter(geom) {
+  const deler = geom.getType() === 'MultiLineString' ? geom.getLineStrings() : [geom];
   const lengde = getLength(geom);
-  const n = Math.max(20, Math.min(150, Math.round(lengde / 10) + 1));
-  return Array.from({ length: n }, (_, i) => {
-    const f = i / (n - 1);
-    const koord = geom.getCoordinateAt(f);
-    return { avstand: f * lengde, koord, lonlat: transform(koord, 'EPSG:3857', 'EPSG:4326') };
-  });
+  const nTotalt = Math.max(20, Math.min(150, Math.round(lengde / 10) + 1));
+  const ut = [];
+  let forskyvning = 0;
+  for (const del of deler) {
+    const l = getLength(del);
+    if (!l) continue;
+    const n = Math.max(2, Math.round((nTotalt * l) / lengde));
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1);
+      const koord = del.getCoordinateAt(f);
+      ut.push({ avstand: forskyvning + f * l, koord, lonlat: transform(koord, 'EPSG:3857', 'EPSG:4326') });
+    }
+    forskyvning += l;
+  }
+  return ut;
 }
 
 async function hentHoyder(punkter, vedFremdrift) {
@@ -93,13 +107,13 @@ export function statistikk(data) {
   return { min: Math.min(...z), maks: Math.max(...z), opp, ned, start: z[0], slutt: z.at(-1) };
 }
 
-export async function visProfil(feature) {
+export async function visProfil(feature, { tilbake = 'malepanel', tilbakeTekst = 'Til målingene' } = {}) {
   const id = ++teller;
   const geom = feature.getGeometry();
   const navn = feature.get('navn') || 'Linje';
   const innhold = $('#profilpanel-innhold');
   const fremdrift = el('div', { class: 'liten dempet' }, 'Henter høyder …');
-  const topp = () => el('div', { class: 'rad' }, el('h3', { class: 'profilnavn' }, navn), el('button', { class: 'lenkeknapp', onclick: () => visPanel('malepanel') }, 'Til målingene'));
+  const topp = () => el('div', { class: 'rad' }, el('h3', { class: 'profilnavn' }, navn), el('button', { class: 'lenkeknapp', onclick: () => visPanel(tilbake, { veksle: false }) }, tilbakeTekst));
   fyll(innhold, topp(), fremdrift);
   visPanel('profilpanel', { veksle: false });
 
