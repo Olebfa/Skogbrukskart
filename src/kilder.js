@@ -1,7 +1,7 @@
 // Alle kartkilder appen bruker. Legg til eller endre her.
 //
-// Bakgrunnskart er flisbaserte i Web Mercator: enten en XYZ-adresse (`url`)
-// eller en WMTS-tjeneste (`wmts`) som leses automatisk.
+// Bakgrunnskart er enten en XYZ-adresse i Web Mercator (`url`) eller en
+// WMS-tjeneste (`wms`) der lagnavn og projeksjon leses automatisk.
 // Kartlag er WMS-tjenester. Appen henter lagoversikten (GetCapabilities)
 // fra hver tjeneste når den starter, så alle lag tjenesten har blir
 // tilgjengelige. `forslag` er lagene som vises øverst i lagvelgeren, og
@@ -29,15 +29,10 @@ export const BAKGRUNNSKART = [
   {
     id: 'flyfoto',
     navn: 'Flyfoto',
-    // Ny adresse fra 2025 (opencache.statkart.no er stengt). Lag og rutenett
-    // leses fra tjenestens GetCapabilities når appen starter.
-    wmts: {
-      capabilities: 'https://tilecache.norgeibilder.no/wmts/webmercator?SERVICE=WMTS&REQUEST=GetCapabilities',
-      lag: null, // null = første lag i tjenesten
-      matrisesett: ['webmercator', 'EPSG:3857'],
-    },
-    // Reserve hvis WMTS-oppsettet ikke kan leses: Norge i bilder som WMS
-    wms: { url: 'https://wms.geonorge.no/skwms1/wms.nib', lag: 'ortofoto' },
+    // Norge i bilder WMS (åpen). tilecache.norgeibilder.no krever token, og
+    // opencache.statkart.no er stengt. Lagnavn leses fra tjenesten; listen
+    // under brukes bare hvis lagoversikten ikke kan leses.
+    wms: { url: 'https://wms.geonorge.no/skwms1/wms.nib', lag: ['ortofoto', 'Ortofoto', 'NiB'] },
     kilde: '© Norge i bilder',
     maksZoom: 19,
   },

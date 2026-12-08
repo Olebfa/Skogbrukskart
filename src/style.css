@@ -151,3 +151,6 @@ form input {
 /* OpenLayers */
 .ol-attribution { bottom: calc(var(--bunn) + 6px); right: 6px; }
 .ol-attribution.ol-uncollapsible { bottom: calc(var(--bunn) + 6px); }
+
+.feilsoking ul { padding-left: 18px; word-break: break-word; }
+.feilsoking li { margin-bottom: 6px; }

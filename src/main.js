@@ -7,8 +7,6 @@ import TileLayer from 'ol/layer/Tile.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import XYZ from 'ol/source/XYZ.js';
 import TileWMS from 'ol/source/TileWMS.js';
-import WMTS, { optionsFromCapabilities } from 'ol/source/WMTS.js';
-import WMTSCapabilities from 'ol/format/WMTSCapabilities.js';
 import VectorSource from 'ol/source/Vector.js';
 import Feature from 'ol/Feature.js';
 import Point from 'ol/geom/Point.js';
@@ -16,7 +14,7 @@ import { circular } from 'ol/geom/Polygon.js';
 import GeoJSON from 'ol/format/GeoJSON.js';
 import WMSCapabilities from 'ol/format/WMSCapabilities.js';
 import { Style, Fill, Stroke, Circle as CircleStyle } from 'ol/style.js';
-import { fromLonLat, toLonLat } from 'ol/proj.js';
+import { fromLonLat, toLonLat, get as getProjection } from 'ol/proj.js';
 import { register } from 'ol/proj/proj4.js';
 import { getArea } from 'ol/sphere.js';
 import { defaults as defaultControls, Attribution, Rotate } from 'ol/control.js';
@@ -38,6 +36,10 @@ proj4.defs('EPSG:25833', '+proj=utm +zone=33 +ellps=GRS80 +units=m +no_defs');
 proj4.defs('EPSG:25835', '+proj=utm +zone=35 +ellps=GRS80 +units=m +no_defs');
 proj4.defs('EPSG:4258', '+proj=longlat +ellps=GRS80 +no_defs');
 register(proj4);
+// Utstrekning (samme som Kartverket bruker) så kartet kan deles i fliser
+for (const kode of ['EPSG:25832', 'EPSG:25833', 'EPSG:25835']) {
+  getProjection(kode).setExtent([-2500000, 3500000, 3045984, 9045984]);
+}
 
 // ---------- Lagret tilstand ----------
 const LAGRING = 'skogbrukskart:v1';
@@ -60,59 +62,63 @@ const bakgrunnslag = BAKGRUNNSKART.map((b) => {
     source: b.url ? new XYZ({ url: b.url, maxZoom: b.maksZoom, attributions: b.kilde, crossOrigin: null }) : null,
     properties: { id: b.id },
   });
-  if (b.wmts) lastWmtsBakgrunn(lag, b);
   return lag;
 });
 
-// WMTS-bakgrunn: les oppsettet (lag og flisrutenett) fra tjenesten selv
-async function lastWmtsBakgrunn(lag, b) {
-  let grunn;
-  try {
-    const svar = await fetch(b.wmts.capabilities);
-    if (!svar.ok) throw new Error(`tjenesten svarte HTTP ${svar.status}`);
-    const caps = new WMTSCapabilities().read(await svar.text());
-    const lagliste = caps.Contents.Layer.map((l) => l.Identifier);
-    const lagId = b.wmts.lag && lagliste.includes(b.wmts.lag) ? b.wmts.lag : lagliste[0];
-    const matrisesett = caps.Contents.TileMatrixSet.map((m) => m.Identifier);
-    const sett = matrisesett.find((m) => b.wmts.matrisesett.includes(m)) || matrisesett.find((m) => /3857|mercator|google/i.test(m));
-    const valg = optionsFromCapabilities(caps, { layer: lagId, matrixSet: sett });
-    if (!valg) throw new Error('fant ikke lag/rutenett i tjenesten');
-    valg.attributions = b.kilde;
-    valg.crossOrigin = null;
-    lag.setSource(new WMTS(valg));
-    return;
-  } catch (e) {
-    grunn = e instanceof TypeError ? 'tjenesten tillot ikke oppslaget (CORS) eller svarte ikke' : e.message;
-    console.warn('WMTS-bakgrunn feilet, prøver WMS', b.id, e);
-  }
-  if (b.wms) return bakgrunnFraWms(lag, b, grunn);
-  lag.set('feil', `Klarte ikke å laste ${b.navn.toLowerCase()}: ${grunn}.`);
-  if (lag.getVisible()) melding(lag.get('feil'), 8000);
-}
+// WMS-bakgrunn (flyfoto): lagnavn, projeksjon og bildeformat leses fra tjenesten.
+// Hvis lagoversikten ikke kan leses, prøves navnene i `b.wms.lag`.
+const bakgrunnStatus = {}; // id -> tekst for feilsøking
 
-// Reserve: WMS-bilder trenger ikke lese noe oppsett først (ingen CORS-krav)
-function bakgrunnFraWms(lag, b, wmtsGrunn) {
-  const projeksjoner = ['EPSG:3857', 'EPSG:25833'];
-  const lagKilde = (i) => {
+async function lastWmsBakgrunn(lag, b) {
+  let caps = null;
+  let capsFeil = null;
+  try {
+    caps = await hentLagoversikt(b.wms.url);
+  } catch (e) {
+    capsFeil = forklarFeil(e);
+  }
+  let kandidater;
+  if (caps) {
+    const navn = caps.lag.map((l) => l.lag);
+    const foretrukket = b.wms.lag.filter((l) => navn.includes(l));
+    const lignende = caps.lag.filter((l) => /orto|nib|foto|bilde/i.test(l.lag + ' ' + l.navn)).map((l) => l.lag);
+    kandidater = [...new Set([...foretrukket, ...lignende, navn[0]])].filter(Boolean).slice(0, 3);
+  } else {
+    kandidater = b.wms.lag;
+  }
+  const format = caps?.formater?.includes('image/jpeg') ? 'image/jpeg' : caps?.formater?.length ? (caps.formater.find((f) => f === 'image/png') || caps.formater[0]) : 'image/jpeg';
+  const projeksjoner = caps ? [velgProjeksjon(caps)] : ['EPSG:3857', 'EPSG:25833'];
+  const forsok = kandidater.flatMap((l) => projeksjoner.map((p) => ({ lag: l, projeksjon: p })));
+  bakgrunnStatus[b.id] = `${caps ? `Lagoversikt OK (${caps.lag.length} lag)` : `Lagoversikt feilet: ${capsFeil}`}. Prøver: ${forsok.map((f) => `${f.lag} (${f.projeksjon})`).join(', ')}`;
+
+  const prov = (i) => {
+    const { lag: lagnavn, projeksjon } = forsok[i];
     const kilde = new TileWMS({
       url: b.wms.url,
-      params: { LAYERS: b.wms.lag, FORMAT: 'image/jpeg', VERSION: '1.3.0' },
-      projection: projeksjoner[i],
+      params: { LAYERS: lagnavn, FORMAT: format, VERSION: '1.3.0' },
+      projection: projeksjon,
       attributions: b.kilde,
       crossOrigin: null,
     });
     let ok = 0;
     let feil = 0;
-    kilde.on('tileloadend', () => ok++);
+    kilde.on('tileloadend', () => {
+      if (++ok === 1) bakgrunnStatus[b.id] += ` → virker med ${lagnavn} (${projeksjon})`;
+    });
     kilde.on('tileloaderror', () => {
       if (ok || ++feil !== 4) return;
-      if (i + 1 < projeksjoner.length) return lag.setSource(lagKilde(i + 1));
-      lag.set('feil', `Klarte ikke å laste ${b.navn.toLowerCase()}. WMTS: ${wmtsGrunn}. WMS: bildene lastet ikke.`);
+      if (i + 1 < forsok.length) return lag.setSource(prov(i + 1));
+      bakgrunnStatus[b.id] += ' → ingen bilder lastet';
+      lag.set('feil', `Klarte ikke å laste ${b.navn.toLowerCase()}. Se «Feilsøking» nederst i lagpanelet.`);
       if (lag.getVisible()) melding(lag.get('feil'), 8000);
     });
     return kilde;
   };
-  lag.setSource(lagKilde(0));
+  lag.setSource(prov(0));
+}
+
+function forklarFeil(e) {
+  return e instanceof TypeError ? 'tjenesten tillot ikke oppslaget fra nettleseren (CORS) eller svarte ikke' : e.message;
 }
 
 const eiendomKilde = new VectorSource();
@@ -203,6 +209,7 @@ function melding(tekst, varighet = 3500) {
 
 // ---------- WMS: lagoversikt (GetCapabilities) ----------
 const capsCache = {};
+const capsFeilmelding = {}; // url -> forklaring
 const CAPS_LAGRING = 'skogbrukskart:caps:';
 const CAPS_GYLDIG_MS = 7 * 24 * 3600 * 1000;
 
@@ -229,7 +236,8 @@ async function hentLagoversikt(url) {
       }
       (lag.Layer || []).forEach((l) => gaa(l, egneCrs));
     })(caps.Capability.Layer, []);
-    const data = { lag: lagliste, crs: [...crs] };
+    const formater = caps.Capability?.Request?.GetMap?.Format || [];
+    const data = { lag: lagliste, crs: [...crs], formater };
     localStorage.setItem(CAPS_LAGRING + url, JSON.stringify({ tid: Date.now(), data }));
     return data;
   })().catch((feil) => {
@@ -400,7 +408,31 @@ function renderLagvelger() {
       'Lagoversikten hentes fra tjenestene og lagres i en uke. ',
       el('button', { class: 'lenkeknapp', onclick: tomCaps }, 'Hent på nytt'),
     ),
+    renderFeilsoking(),
   );
+}
+
+function renderFeilsoking() {
+  const linjer = [];
+  for (const b of BAKGRUNNSKART) if (bakgrunnStatus[b.id]) linjer.push(el('li', {}, el('strong', {}, b.navn + ': '), bakgrunnStatus[b.id]));
+  const sett = new Set();
+  for (const t of TJENESTER) {
+    if (sett.has(t.url)) continue;
+    sett.add(t.url);
+    const caps = capsCacheData[t.url];
+    const navn = t.url.replace(/^https:\/\//, '');
+    linjer.push(
+      el(
+        'li',
+        {},
+        el('strong', {}, navn + ': '),
+        caps
+          ? `OK. ${caps.lag.length} lag: ${caps.lag.map((l) => l.lag).join(', ')}. Projeksjoner: ${caps.crs.filter((c) => /EPSG:(3857|258)/.test(c)).join(', ') || caps.crs.slice(0, 5).join(', ')}`
+          : capsFeilmelding[t.url] || 'henter …',
+      ),
+    );
+  }
+  return el('details', { class: 'feilsoking' }, el('summary', {}, 'Feilsøking'), el('ul', { class: 'liten' }, linjer));
 }
 
 function renderTjeneste(t) {
@@ -464,6 +496,7 @@ async function lastLagoversikter() {
       } catch (e) {
         console.warn('Lagoversikt feilet', t.url, e);
         tjenesteStatus[t.id] = 'feil';
+        capsFeilmelding[t.url] = forklarFeil(e);
       }
       if (!$('#lagpanel').hidden) renderLagvelger();
     }),
@@ -672,6 +705,7 @@ document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('cli
 document.querySelectorAll('.panel .lukk').forEach((b) => b.addEventListener('click', () => visPanel(null)));
 
 // ---------- Oppstart ----------
+BAKGRUNNSKART.forEach((b, i) => b.wms && lastWmsBakgrunn(bakgrunnslag[i], b));
 tilstand.aktive.forEach(leggTilKartlag);
 renderFavoritter();
 lastLagoversikter();
