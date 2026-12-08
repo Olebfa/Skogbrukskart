@@ -22,9 +22,14 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { margin: 0; overflow: hidden; overscroll-behavior: none; }
+/* Hele appen ligger i body, som dekker hele skjermen. I web-app-modus på
+   iPhone (fra hjemskjermen) er 100dvh for lav med gjennomsiktig statuslinje,
+   så der brukes 100vh. */
+body { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; }
+html.frittstaende body { height: 100vh; }
 body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#kart { position: fixed; inset: 0; background: #dde3dc; touch-action: none; }
+#kart { position: absolute; inset: 0; background: #dde3dc; touch-action: none; }
 #kart * { touch-action: none; }
 .panel-innhold { touch-action: pan-y; }
 input { -webkit-user-select: text; user-select: text; }
@@ -44,7 +49,7 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* Verktøyknapper */
 .verktoy {
-  position: fixed;
+  position: absolute;
   top: calc(var(--topp) + 12px);
   right: 12px;
   display: flex;
@@ -66,7 +71,7 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* Paneler (ark nederfra) */
 .panel {
-  position: fixed;
+  position: absolute;
   left: 0; right: 0; bottom: 0;
   max-height: 70vh;
   background: var(--bakgrunn);
@@ -136,7 +141,7 @@ form input {
 
 /* Melding */
 #melding {
-  position: fixed; left: 50%; transform: translateX(-50%);
+  position: absolute; left: 50%; transform: translateX(-50%);
   top: calc(var(--topp) + 12px);
   max-width: min(90vw, 420px);
   background: rgba(28, 28, 30, 0.92); color: #fff;
