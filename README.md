@@ -16,7 +16,7 @@ Kilden) og Kartverket.
 - Husker valgte lag, kartutsnitt og lagrede eiendommer
 
 ## Installere på iPhone
-1. Åpne `https://olebfa.github.io/skogbrukskart/` i **Safari**.
+1. Åpne `https://olebfa.github.io/Skogbrukskart/` i **Safari**.
 2. Trykk **Del** (firkanten med pil) → **Legg til på Hjem-skjerm**.
 
 ## Endre kartlag
