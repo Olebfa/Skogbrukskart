@@ -29,11 +29,10 @@ export const BAKGRUNNSKART = [
   {
     id: 'flyfoto',
     navn: 'Flyfoto',
-    // Norge i bilder WMS (åpen). tilecache.norgeibilder.no krever token, og
-    // opencache.statkart.no er stengt. Lagnavn leses fra tjenesten; listen
-    // under brukes bare hvis lagoversikten ikke kan leses.
-    wms: { url: 'https://wms.geonorge.no/skwms1/wms.nib', lag: ['ortofoto', 'Ortofoto', 'NiB'] },
-    kilde: '© Norge i bilder',
+    // Esri World Imagery. Norge i bilder er ikke lenger åpent:
+    // tilecache.norgeibilder.no krever token, og wms.nib svarer med feil.
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    kilde: 'Flyfoto © Esri, Maxar, Earthstar Geographics m.fl.',
     maksZoom: 19,
   },
 ];
