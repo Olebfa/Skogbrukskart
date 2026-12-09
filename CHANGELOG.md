@@ -7,6 +7,25 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.6.0] – 2026-12-09
+Målestokk og eiendomsgrense.
+
+### Lagt til
+- Målestokk oppe til venstre i kartet. Den er liten og oppdateres når du zoomer.
+- Avstand til nærmeste eiendomsgrense (Verktøy → Avstand til grense). Tar
+  utgangspunkt i din posisjon og følger GPS-en mens du går. Kan også startes fra
+  et punkt i kartet («Avstand til grense» i punktinfo).
+  - Viser avstand og kompassretning, hvilken teig du står på, hvem du grenser
+    mot og hvor nøyaktig grensen er registrert i matrikkelen.
+  - Strek og pil i kartet til grensepunktet, og teigens grense uthevet.
+  - Pil i kanten av skjermen når grensepunktet er utenfor bildet.
+    Trykk på merket for å vise begge punktene.
+
+### Rettet
+- Posisjonen sluttet å oppdatere seg for godt hvis GPS-en et øyeblikk mistet
+  signalet. Nå fortsetter den og venter på neste posisjon. Bare manglende
+  tillatelse stopper den.
+
 ## [0.5.1] – 2026-12-08
 
 ### Rettet

@@ -5,7 +5,7 @@ import TileLayer from 'ol/layer/Tile.js';
 import XYZ from 'ol/source/XYZ.js';
 import TileWMS from 'ol/source/TileWMS.js';
 import { fromLonLat, toLonLat } from 'ol/proj.js';
-import { defaults as defaultControls, Attribution, Rotate } from 'ol/control.js';
+import { defaults as defaultControls, Attribution, Rotate, ScaleLine } from 'ol/control.js';
 import { defaults as defaultInteractions } from 'ol/interaction.js';
 
 import { BAKGRUNNSKART } from './kilder.js';
@@ -35,6 +35,8 @@ export const map = new Map({
     new Attribution({ collapsible: true, collapsed: true }),
     // Kompass: vises bare når kartet er rotert, trykk for å snu mot nord
     new Rotate({ autoHide: true, label: '▲', tipLabel: 'Nord opp' }),
+    // Målestokk oppe til venstre (over merkelappene), så panelene ikke dekker den
+    new ScaleLine({ units: 'metric', minWidth: 56, maxWidth: 110, className: 'malestokk', target: document.getElementById('merker') }),
   ]),
   // Én finger: flytt. To fingre: zoom og roter. Dobbelttrykk: zoom inn.
   interactions: defaultInteractions({ pinchZoom: true, pinchRotate: true, doubleClickZoom: true, dragPan: true }),

@@ -14,6 +14,8 @@ Kilden) og Kartverket.
 - Mål avstand og areal i kartet, med høydeprofil langs linjer. Målingene lagres på enheten.
 - Historiske flyfoto (Esri Wayback) med skillelinje for å sammenligne med i dag, og lenke til Norge i bilder
 - Min posisjon (GPS)
+- Målestokk i kartet
+- Avstand og retning til nærmeste eiendomsgrense, fra din posisjon eller et punkt i kartet
 - GPS-spor med pause, høydeprofil og GPX-eksport (appen må være åpen mens du sporer på iPhone)
 - Observasjoner med kategori, notat og bilder, vist som markører i kartet
 - Eksport av observasjoner, bilder og spor som ZIP (GeoJSON, GPX og bilder), som også kan hentes inn igjen

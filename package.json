@@ -1,6 +1,6 @@
 {
   "name": "skogbrukskart",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Kartapp for jord- og skogbruk (PWA) med NIBIO- og Kartverket-tjenester",
   "scripts": {
     "dev": "vite --host",

@@ -26,6 +26,9 @@ let vaktId = null;
 let forste = true;
 /** Siste kjente posisjon: { koord (EPSG:3857), lonlat, noyaktighet, tid } */
 export let sistePosisjon = null;
+const lyttere = [];
+/** Kalles med sistePosisjon hver gang posisjonen oppdateres */
+export const vedPosisjon = (fn) => lyttere.push(fn);
 
 const knapp = $('#knapp-posisjon');
 
@@ -33,6 +36,7 @@ function oppdater(pos) {
   const { longitude, latitude, accuracy } = pos.coords;
   const punkt = fromLonLat([longitude, latitude]);
   sistePosisjon = { koord: punkt, lonlat: [longitude, latitude], noyaktighet: accuracy, tid: pos.timestamp, hoyde: pos.coords.altitude };
+  lyttere.forEach((fn) => fn(sistePosisjon));
   const sirkel = new Feature(circular([longitude, latitude], accuracy, 48).transform('EPSG:4326', 'EPSG:3857'));
   sirkel.setStyle(sirkelStil);
   const prikk = new Feature(new Point(punkt));
@@ -58,8 +62,12 @@ export function startPosisjon({ sentrer = true } = {}) {
   vaktId = navigator.geolocation.watchPosition(
     oppdater,
     (e) => {
-      melding(e.code === 1 ? 'Appen har ikke lov til å bruke posisjon. Sjekk Innstillinger → Personvern → Stedstjenester.' : 'Fant ikke posisjonen.');
-      stoppPosisjon();
+      // Bare manglende tillatelse stopper sporingen. Midlertidig tap av GPS-signal
+      // (kode 2/3) er vanlig i skogen; da fortsetter vi og venter på neste posisjon.
+      if (e.code === 1) {
+        melding('Appen har ikke lov til å bruke posisjon. Sjekk Innstillinger → Personvern → Stedstjenester.');
+        stoppPosisjon();
+      } else if (!sistePosisjon) melding('Finner ikke posisjonen ennå …');
     },
     { enableHighAccuracy: true, maximumAge: 5000 },
   );
