@@ -504,3 +504,6 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
   font-size: 12px; font-weight: 700; color: #1c1c1e; background: rgba(255, 255, 255, 0.9);
   border-radius: 6px; padding: 1px 5px; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+
+/* Med kompass: pila følger telefonen og blir blå */
+#grensemerke.kompass .grense-hoved svg { fill: #007aff; stroke: #fff; transition: none; }

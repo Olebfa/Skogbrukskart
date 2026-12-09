@@ -9,7 +9,7 @@ import Point from 'ol/geom/Point.js';
 import LineString from 'ol/geom/LineString.js';
 import Polygon from 'ol/geom/Polygon.js';
 import { fromLonLat, toLonLat, transform } from 'ol/proj.js';
-import { Style, Stroke, Fill, Circle as CircleStyle, RegularShape, Text } from 'ol/style.js';
+import { Style, Stroke, Fill, Circle as CircleStyle, RegularShape, Text, Icon } from 'ol/style.js';
 
 import { EIENDOM_PUNKT_API } from './kilder.js';
 import { $, el, fyll, melding, utmSoneFor, formaterLengde, forklarFeil } from './felles.js';
@@ -17,6 +17,7 @@ import { map, view } from './kart.js';
 import { lukkVerktoymeny, lukkPanel, apentPanel } from './panel.js';
 import { sistePosisjon, startPosisjon, vedPosisjon } from './posisjon.js';
 import { leggTilPunkthandling } from './info.js';
+import * as kompass from './kompass.js';
 
 const RADIUS = 250; // m rundt punktet det hentes teiger for
 const NY_HENTING = 100; // hent på nytt når man har flyttet seg så langt (m)
@@ -194,8 +195,41 @@ const STILER = {
   start: () => new Style({ image: new CircleStyle({ radius: 6, fill: new Fill({ color: '#1c1c1e' }), stroke: new Stroke({ color: '#fff', width: 2.5 }) }) }),
 };
 
+// Synskjegle (hvilken vei telefonen peker) ved posisjonen, under den blå prikken
+const KJEGLE_SVG =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><defs><radialGradient id="g" cx="40" cy="80" r="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#007aff" stop-opacity="0.55"/><stop offset="1" stop-color="#007aff" stop-opacity="0"/></radialGradient></defs><path d="M40 80 4 8A80 80 0 0 1 76 8Z" fill="url(#g)"/></svg>',
+  );
+const kjegleKilde = new VectorSource();
+map.addLayer(new VectorLayer({ source: kjegleKilde, zIndex: 195 }));
+const kjegle = new Feature();
+kjegle.setStyle((f) => new Style({ image: new Icon({ src: KJEGLE_SVG, anchor: [0.5, 1], rotation: f.get('vinkel') || 0, rotateWithView: true }) }));
+
+const brukerKompass = () => aktiv?.kilde === 'gps' && kompass.kurs != null;
+
+function tegnKjegle() {
+  if (!brukerKompass() || !aktiv.ref) return kjegleKilde.clear();
+  kjegle.setGeometry(new Point(fromLonLat(aktiv.ref)));
+  kjegle.set('vinkel', kompass.kurs * (Math.PI / 180));
+  if (!kjegleKilde.hasFeature(kjegle)) kjegleKilde.addFeature(kjegle);
+}
+
+/** Retning i ord i forhold til hvor telefonen peker */
+function relativRetning(grader) {
+  const d = ((grader % 360) + 540) % 360 - 180; // −180 … 180, positiv = til høyre
+  const a = Math.abs(d);
+  const side = d > 0 ? 'høyre' : 'venstre';
+  if (a <= 15) return 'rett fram';
+  if (a <= 60) return `litt til ${side}`;
+  if (a <= 120) return `til ${side}`;
+  if (a <= 165) return `bak til ${side}`;
+  return 'bak deg';
+}
+
 function tegn() {
   kilde.clear();
+  tegnKjegle();
   const r = aktiv?.resultat;
   if (r) {
     const a = fromLonLat(aktiv.ref);
@@ -256,11 +290,20 @@ function tegnMerke() {
     return;
   }
   merkePil.style.visibility = '';
-  merkePil.style.transform = `rotate(${skjermvinkel()}rad)`;
+  merkePil.style.transform = `rotate(${pilvinkel()}rad)`;
   const usikkerGps = aktiv.noyaktighet != null && aktiv.noyaktighet > 10;
+  const medKompass = brukerKompass();
+  merke.classList.toggle('kompass', medKompass);
+  const usikkertKompass = medKompass && kompass.noyaktighet != null && (kompass.noyaktighet < 0 || kompass.noyaktighet > 25);
   fyll(
     merkeTekst,
-    el('strong', {}, `${formaterLengde(r.d)} til grensen · ${strek(r.retning)} ${Math.round(r.retning)}°`),
+    el(
+      'strong',
+      {},
+      medKompass
+        ? `${formaterLengde(r.d)} til grensen · ${relativRetning(r.retning - kompass.kurs)}`
+        : `${formaterLengde(r.d)} til grensen · ${strek(r.retning)} ${Math.round(r.retning)}°`,
+    ),
     el(
       'span',
       { class: 'grense-detalj' },
@@ -268,12 +311,23 @@ function tegnMerke() {
         r.her ? `Du står på ${r.her.navn}` : 'Utenfor registrerte teiger',
         r.andre.length ? `grense mot ${r.andre.join(', ')}` : null,
         r.klasse ? `grensenøyaktighet ${KLASSE[r.klasse] || r.klasse.toLowerCase()}` : null,
+        medKompass ? `${strek(r.retning)} ${Math.round(r.retning)}°` : null,
         usikkerGps ? `GPS ± ${Math.round(aktiv.noyaktighet)} m` : null,
+        usikkertKompass ? 'kompasset er unøyaktig: beveg telefonen i et åttetall' : null,
       ]
         .filter(Boolean)
         .join(' · '),
     ),
   );
+}
+
+/**
+ * Vinkel for pila i merket (radianer, med klokka fra opp). Med kompass: i forhold
+ * til hvor toppen av telefonen peker. Ellers: retningen på kartet.
+ */
+function pilvinkel() {
+  if (brukerKompass() && aktiv.resultat) return (aktiv.resultat.retning - kompass.kurs) * (Math.PI / 180);
+  return skjermvinkel();
 }
 
 /** Vinkel på skjermen (radianer, med klokka fra opp) fra punktet til grensepunktet */
@@ -314,11 +368,26 @@ function plasserKantpil() {
 map.on('postrender', () => {
   if (!aktiv?.resultat) return;
   plasserKantpil();
-  merkePil.style.transform = `rotate(${skjermvinkel()}rad)`;
+  merkePil.style.transform = `rotate(${pilvinkel()}rad)`;
+});
+
+// Teksten trenger ikke oppdateres for hver bildeoppdatering: høyst fire ganger
+// i sekundet, og alltid én gang til når telefonen har stoppet å snu seg.
+let tekstTimer = null;
+kompass.vedKurs(() => {
+  if (aktiv?.kilde !== 'gps') return;
+  tegnKjegle();
+  if (!aktiv.resultat) return;
+  merkePil.style.transform = `rotate(${pilvinkel()}rad)`;
+  tekstTimer ??= setTimeout(() => {
+    tekstTimer = null;
+    tegnMerke();
+  }, 250);
 });
 
 // ---------- Start og stopp ----------
 export function maalFraPunkt(koord) {
+  kompass.stoppKompass();
   aktiv = { kilde: 'punkt' };
   lukkPanel();
   tegnMerke();
@@ -326,6 +395,11 @@ export function maalFraPunkt(koord) {
 }
 
 export function maalFraPosisjon() {
+  // Kompasset først: iPhone spør bare om lov direkte i et trykk
+  kompass.startKompass().then((ok) => {
+    if (!ok && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+      melding('Uten tilgang til kompasset viser pila retningen i kartet (nord opp).', 6000);
+  });
   aktiv = { kilde: 'gps' };
   tegnMerke();
   if (!startPosisjon({ sentrer: false })) return stopp();
@@ -334,6 +408,8 @@ export function maalFraPosisjon() {
 
 export function stopp() {
   aktiv = null;
+  kompass.stoppKompass();
+  kjegleKilde.clear();
   kilde.clear();
   kantpil.hidden = true;
   tegnMerke();

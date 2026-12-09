@@ -7,6 +7,18 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.6.1] – 2026-12-09
+
+### Endret
+- Avstand til grense fra din posisjon bruker nå telefonens kompass. Pila i merket
+  peker mot grensen i forhold til hvor toppen av telefonen peker, og oppdateres
+  når du snur deg. Teksten sier «rett fram», «til høyre», «bak deg» osv.
+  - En blå synskjegle ved posisjonen viser hvilken vei telefonen peker.
+  - Fungerer både med telefonen flatt og oppreist.
+  - iPhone spør om tilgang til bevegelsesdata første gang. Uten kompass viser
+    pila retningen i kartet som før.
+  - Varsel når kompasset er unøyaktig, med råd om å bevege telefonen i et åttetall.
+
 ## [0.6.0] – 2026-12-09
 Målestokk og eiendomsgrense.
 
