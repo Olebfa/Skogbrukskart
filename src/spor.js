@@ -19,6 +19,7 @@ import { startPosisjon } from './posisjon.js';
 import { visProfil } from './profil.js';
 import { ikon } from './ikoner.js';
 import * as lager from './lager.js';
+import { leggTilKlikkbart } from './klikkbare.js';
 import { lagGpx, delFil, filnavnDato } from './eksport.js';
 
 const FARGE = '#d81b60';
@@ -353,13 +354,7 @@ function renderPanel() {
               {
                 class: 'ikonknapp',
                 'aria-label': 'Slett',
-                onclick: async () => {
-                  if (!confirm(`Slette «${s.navn}»?`)) return;
-                  await lager.slett(lager.SPOR, s.id);
-                  lagrede = lagrede.filter((x) => x !== s);
-                  tegn();
-                  renderPanel();
-                },
+                onclick: () => slettSpor(s),
               },
               ikon('kryss'),
             ),
@@ -374,6 +369,62 @@ function renderPanel() {
 }
 
 vedApning('sporpanel', renderPanel);
+
+/** Sletter et lagret spor (etter bekreftelse). Gir true hvis det ble slettet. */
+async function slettSpor(s) {
+  if (!confirm(`Slette «${s.navn}»?`)) return false;
+  await lager.slett(lager.SPOR, s.id);
+  lagrede = lagrede.filter((x) => x.id !== s.id);
+  tegn();
+  renderPanel();
+  return true;
+}
+
+// ---------- Trykk på et spor i kartet ----------
+leggTilKlikkbart({
+  kilde,
+  tittel: () => 'GPS-spor',
+  innhold: (f, lukk) => {
+    if (f.get('aktiv')) {
+      return [
+        el('h3', { class: 'objektnavn' }, opptak?.spor.navn || 'Spor'),
+        el('div', { class: 'liten' }, `${opptak?.pauset ? 'Sporingen er på pause' : 'Sporing pågår'} · ${formaterLengde(lengde(opptak.spor))}`),
+        el('div', { class: 'smaa-knapper' }, el('button', { class: 'sekundaerknapp liten', onclick: () => visPanel('sporpanel', { veksle: false }) }, 'Åpne GPS-spor')),
+      ];
+    }
+    const s = lagrede.find((x) => x.id === f.getId());
+    if (!s) return [el('p', { class: 'dempet' }, 'Fant ikke sporet.')];
+    return [
+      el('h3', { class: 'objektnavn' }, s.navn),
+      el(
+        'div',
+        { class: 'liten dempet' },
+        `${new Date(s.start).toLocaleString('nb', { dateStyle: 'medium', timeStyle: 'short' })} · ${formaterLengde(s.lengde || lengde(s))} · ${formaterTid(s.tidForPause || 0)} · ${s.punkter.length} punkter`,
+      ),
+      el(
+        'div',
+        { class: 'smaa-knapper' },
+        el('button', { class: 'sekundaerknapp liten', onclick: () => visProfil(sporFeature(s), { tilbake: 'sporpanel', tilbakeTekst: 'Til sporene' }) }, 'Høydeprofil'),
+        el('button', { class: 'sekundaerknapp liten', onclick: () => eksporter([s]) }, 'GPX'),
+        el(
+          'button',
+          {
+            class: 'sekundaerknapp liten',
+            onclick: async () => {
+              s.skjult = true;
+              await lager.lagre(lager.SPOR, s);
+              tegn();
+              lukk();
+              melding('Sporet er skjult. Vis det igjen under GPS-spor.');
+            },
+          },
+          'Skjul',
+        ),
+        el('button', { class: 'sekundaerknapp liten farlig', onclick: async () => (await slettSpor(s)) && (lukk(), melding('Sporet er slettet.')) }, 'Slett'),
+      ),
+    ];
+  },
+});
 
 /** Leser lagrede spor på nytt (etter import) */
 export async function lastSporPaaNytt() {

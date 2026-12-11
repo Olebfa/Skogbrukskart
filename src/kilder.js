@@ -34,6 +34,18 @@ export const BAKGRUNNSKART = [
     kilde: 'Flyfoto © Esri, Maxar, Earthstar Geographics m.fl.',
     maksZoom: 19,
   },
+  {
+    id: 'hybrid',
+    navn: 'Hybridkart',
+    // Samme flyfoto, med veier, veinavn og stedsnavn fra Esri sine referanselag over
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    overlegg: [
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    ],
+    kilde: 'Flyfoto med veier og stedsnavn © Esri, Maxar, HERE m.fl.',
+    maksZoom: 19,
+  },
 ];
 
 export const GRUPPER = ['Skog', 'Jordbruk', 'Eiendom'];
@@ -245,9 +257,16 @@ export const EIENDOM_PUNKT_API = 'https://ws.geonorge.no/eiendom/v1/punkt';
 // Gårdskart hos NIBIO. Adressene er hentet fra Gårdskart sin egen ruting:
 // «grunneiendom» er én matrikkelenhet, «landbrukseiendom» er hele
 // landbrukseiendommen den inngår i.
-export function gardskartLenke({ knr, gnr, bnr, fnr }, type = 'grunneiendom') {
-  return `https://gardskart.nibio.no/${type}/${knr}/${gnr}/${bnr}/${fnr || 0}`;
+// `alle` slår på Gårdskart sin «Vis alle» (også arealer som er tilknyttet
+// eiendommen, som sameier og festegrunn). Gårdskart ser bort fra den når
+// eiendommen ikke har slike arealer.
+export function gardskartLenke({ knr, gnr, bnr, fnr }, type = 'grunneiendom', { alle = false } = {}) {
+  return `https://gardskart.nibio.no/${type}/${knr}/${gnr}/${bnr}/${fnr || 0}${alle ? '?alle=true' : ''}`;
 }
+
+// Grunneiendommene i landbrukseiendommen en grunneiendom hører til (NIBIO/Kilden).
+// Svarer [] når eiendommen ikke er en landbrukseiendom.
+export const KILDEN_EIENDOMMER = 'https://kilden.nibio.no/kilden_ws/rest/services/hentEiendommer';
 
 // Esri Wayback: alle tidligere utgaver av World Imagery (fra 2014)
 export const WAYBACK_KONFIG = 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json';

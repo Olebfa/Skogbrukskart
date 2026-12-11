@@ -507,3 +507,15 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
 
 /* Med kompass: pila følger telefonen og blir blå */
 #grensemerke.kompass .grense-hoved svg { fill: #007aff; stroke: #fff; transition: none; }
+
+/* Avkrysning (eiendomssøk og punktinfo) */
+.avkrysning { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 4px 0 12px; color: var(--tekst) !important; font-size: 15px; cursor: pointer; }
+.avkrysning input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--aksent); flex: none; position: relative; top: 3px; }
+.avkrysning .blokk { flex-basis: 100%; padding-left: 26px; margin-top: -2px; }
+.avkrysning.liten { font-size: 13px; margin: 6px 0 0; color: var(--dempet) !important; }
+.avkrysning.liten input { width: 16px; height: 16px; top: 3px; }
+.punkteiendom > .liten.dempet:empty { display: none; }
+
+/* Info om trykket objekt */
+.panel .objektnavn { text-transform: none; letter-spacing: 0; font-size: 17px; color: var(--tekst); margin: 2px 0 8px; }
+.objektbunn { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--linje); }

@@ -7,6 +7,27 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.7.0] – 2026-12-11
+Trykk på objekter i kartet, hybridkart og hele landbrukseiendommer.
+
+### Lagt til
+- Trykk på en tegnet linje eller et areal, et GPS-spor eller en eiendomsgrense i
+  kartet for å se informasjon om den, med knapp for å fjerne den.
+  - Linjer og arealer: lengde eller areal og omkrets, høydeprofil, endre og slett.
+  - GPS-spor: dato, lengde, tid og antall punkter, høydeprofil, GPX, skjul og slett.
+  - Eiendomsgrenser: eiendom, teigens og eiendommens areal, Gårdskart og «Fjern grensene».
+  - Arealer og eiendommer reagerer bare på trykk nær kanten. Trykk inne i dem gir
+    vanlig punktinfo, og «Vis punktinfo her i stedet» gjør det samme.
+- Bakgrunnskartet «Hybridkart»: flyfoto med veier, grenser og stedsnavn.
+- Avkrysningsboks «Ta med alle tilknyttede eiendommer» i eiendomssøket og i
+  punktinfo. Da vises alle grunneiendommene i landbrukseiendommen (fra NIBIO), og
+  Gårdskart åpnes med «Vis alle» slått på.
+- Punktinfo viser hvilke grunneiendommer eiendommen er del av.
+
+### Endret
+- Når du zoomer lenger inn enn flyfotoet har oppløsning for, forstørres det
+  nærmeste bildet i stedet for å vise en grå flis med «Map data not yet available».
+
 ## [0.6.1] – 2026-12-09
 
 ### Endret
@@ -204,7 +225,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.2...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.6.1...v0.7.0
 [0.4.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.3.4...v0.4.0

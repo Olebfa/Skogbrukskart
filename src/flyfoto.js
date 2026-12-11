@@ -274,7 +274,7 @@ function renderPanel() {
               // Av: tilbake til dagens flyfoto, uten det gamle bildet
               if (!e.target.checked) return velg(null);
               sammenlign = true;
-              if (tilstand.bakgrunn !== 'flyfoto') {
+              if (tilstand.bakgrunn !== 'flyfoto' && tilstand.bakgrunn !== 'hybrid') {
                 velgBakgrunn('flyfoto');
                 melding('Bakgrunnen er byttet til dagens flyfoto.');
               }

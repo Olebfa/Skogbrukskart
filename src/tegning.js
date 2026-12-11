@@ -12,6 +12,7 @@ import { map, view } from './kart.js';
 import { visPanel, vedApning, vedLukking, apentPanel } from './panel.js';
 import { visProfil } from './profil.js';
 import { ikon } from './ikoner.js';
+import { leggTilKlikkbart } from './klikkbare.js';
 
 const LAGRING = 'skogbrukskart:tegninger';
 const FARGE = '#ff9500';
@@ -171,6 +172,16 @@ function zoomTil(f) {
   view.fit(f.getGeometry().getExtent(), { padding: [80, 60, window.innerHeight * 0.5, 60], maxZoom: 17, duration: 500 });
 }
 
+/** Sletter en måling (etter bekreftelse). Gir true hvis den ble slettet. */
+function slett(f) {
+  if (!confirm(`Slette «${f.get('navn')}»?`)) return false;
+  if (valgt === f) velg(null);
+  kilde.removeFeature(f);
+  lagreAlle();
+  renderPanel();
+  return true;
+}
+
 // ---------- Panel ----------
 function renderPanel() {
   const innhold = $('#malepanel-innhold');
@@ -243,13 +254,7 @@ function renderPanel() {
                 {
                   class: 'ikonknapp',
                   'aria-label': 'Slett',
-                  onclick: () => {
-                    if (!confirm(`Slette «${f.get('navn')}»?`)) return;
-                    if (valgt === f) velg(null);
-                    kilde.removeFeature(f);
-                    lagreAlle();
-                    renderPanel();
-                  },
+                  onclick: () => slett(f),
                 },
                 ikon('kryss'),
               ),
@@ -272,6 +277,48 @@ vedLukking('malepanel', () => {
 });
 
 lastAlle();
+
+// ---------- Trykk på en måling i kartet ----------
+const flis = (etikett, verdi) => el('div', { class: 'flis' }, el('div', { class: 'liten dempet' }, etikett), el('div', { class: 'flistall' }, verdi));
+leggTilKlikkbart({
+  kilde,
+  tittel: (f) => (f.getGeometry().getType() === 'Polygon' ? 'Arealmåling' : 'Linje'),
+  innhold: (f, lukk) => {
+    const g = f.getGeometry();
+    const m = maal(g);
+    const erLinje = g.getType() === 'LineString';
+    const opprettet = f.get('opprettet') ? new Date(f.get('opprettet')) : null;
+    return [
+      el('h3', { class: 'objektnavn' }, f.get('navn') || 'Måling'),
+      el(
+        'div',
+        { class: 'fliser' },
+        erLinje
+          ? [flis('Lengde', formaterLengde(m.lengde)), flis('Knekkpunkter', String(g.getCoordinates().length))]
+          : [flis('Areal', formaterAreal(m.areal)), flis('Omkrets', formaterLengde(m.omkrets))],
+      ),
+      opprettet ? el('div', { class: 'liten dempet' }, `Tegnet ${opprettet.toLocaleString('nb', { dateStyle: 'medium', timeStyle: 'short' })}`) : null,
+      el(
+        'div',
+        { class: 'smaa-knapper' },
+        erLinje ? el('button', { class: 'sekundaerknapp liten', onclick: () => visProfil(f) }, 'Høydeprofil') : null,
+        el(
+          'button',
+          {
+            class: 'sekundaerknapp liten',
+            onclick: () => {
+              visPanel('malepanel', { veksle: false });
+              velg(f);
+              renderPanel();
+            },
+          },
+          'Endre',
+        ),
+        el('button', { class: 'sekundaerknapp liten farlig', onclick: () => slett(f) && (lukk(), melding('Målingen er slettet.')) }, 'Slett'),
+      ),
+    ];
+  },
+});
 
 /** Åpner måleverktøyet (brukes fra verktøylinjen) */
 export const visMaleverktoy = () => visPanel('malepanel');

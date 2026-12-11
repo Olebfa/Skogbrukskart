@@ -5,7 +5,7 @@ på iPhone (PWA). Den bruker åpne karttjenester fra NIBIO (det samme som ligger
 Kilden) og Kartverket.
 
 ## Funksjoner
-- Bakgrunnskart: topografisk kart og gråtone fra Kartverket, flyfoto fra Esri World Imagery
+- Bakgrunnskart: topografisk kart og gråtone fra Kartverket, flyfoto fra Esri World Imagery, og hybridkart (flyfoto med veier og stedsnavn)
 - Kartlag fra NIBIO, gruppert som Skog / Jordbruk / Eiendom: skogbruksplan, SR16, AR5, MiS,
   vernskog, dyrkbar jord, jordsmonn og matrikkelkart, med norske navn
 - Lagoversikten hentes direkte fra tjenestene, så alle lagene deres kan velges
@@ -13,6 +13,7 @@ Kilden) og Kartverket.
 - Trykk i kartet: koordinater, høyde, eiendom (med knapp til Gårdskart) og informasjon fra kartlagene
 - Mål avstand og areal i kartet, med høydeprofil langs linjer. Målingene lagres på enheten.
 - Historiske flyfoto (Esri Wayback) med skillelinje for å sammenligne med i dag, og lenke til Norge i bilder
+- Trykk på tegnede linjer, GPS-spor og eiendomsgrenser for informasjon og for å fjerne dem
 - Min posisjon (GPS)
 - Målestokk i kartet
 - Avstand og retning til nærmeste eiendomsgrense, fra din posisjon eller et punkt i kartet
@@ -20,7 +21,7 @@ Kilden) og Kartverket.
 - Observasjoner med kategori, notat og bilder, vist som markører i kartet
 - Eksport av observasjoner, bilder og spor som ZIP (GeoJSON, GPX og bilder), som også kan hentes inn igjen
 - Eiendomsoppslag på kommune/gnr/bnr/fnr: viser grensene, areal og lenke til Gårdskart.
-  Eiendommer kan lagres
+  Kan ta med alle tilknyttede eiendommer i landbrukseiendommen. Eiendommer kan lagres
 - Husker valgte lag, kartutsnitt og lagrede eiendommer
 
 ## Installere på iPhone

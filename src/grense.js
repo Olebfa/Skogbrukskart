@@ -18,6 +18,7 @@ import { lukkVerktoymeny, lukkPanel, apentPanel } from './panel.js';
 import { sistePosisjon, startPosisjon, vedPosisjon } from './posisjon.js';
 import { leggTilPunkthandling } from './info.js';
 import * as kompass from './kompass.js';
+import { leggTilKlikkbart } from './klikkbare.js';
 
 const RADIUS = 250; // m rundt punktet det hentes teiger for
 const NY_HENTING = 100; // hent på nytt når man har flyttet seg så langt (m)
@@ -383,6 +384,34 @@ kompass.vedKurs(() => {
     tekstTimer = null;
     tegnMerke();
   }, 250);
+});
+
+// ---------- Trykk på teiggrensen eller streken ----------
+leggTilKlikkbart({
+  kilde,
+  filter: (f) => f.get('type') === 'teig' || f.get('type') === 'strek',
+  tittel: () => 'Eiendomsgrense',
+  innhold: (f, lukk) => {
+    const r = aktiv?.resultat;
+    if (!r) return [el('p', { class: 'dempet' }, 'Ingen grense vises.')];
+    return [
+      el('h3', { class: 'objektnavn' }, r.her ? `Teig ${r.her.navn}` : 'Nærmeste teig'),
+      el(
+        'div',
+        { class: 'liten' },
+        `${formaterLengde(r.d)} til grensen, retning ${strek(r.retning)} ${Math.round(r.retning)}°`,
+        r.andre.length ? ` · grense mot ${r.andre.join(', ')}` : '',
+      ),
+      r.klasse ? el('div', { class: 'liten dempet' }, `Grensenøyaktighet i matrikkelen: ${KLASSE[r.klasse] || r.klasse.toLowerCase()} (${r.klasse.toLowerCase()})`) : null,
+      el('div', { class: 'liten dempet' }, aktiv.kilde === 'gps' ? 'Måles fra din posisjon og følger GPS-en.' : 'Målt fra et punkt i kartet.'),
+      el(
+        'div',
+        { class: 'smaa-knapper' },
+        el('button', { class: 'sekundaerknapp liten', onclick: () => (lukk(), visBegge()) }, 'Vis begge punktene'),
+        el('button', { class: 'sekundaerknapp liten farlig', onclick: () => (stopp(), lukk()) }, 'Fjern fra kartet'),
+      ),
+    ];
+  },
 });
 
 // ---------- Start og stopp ----------

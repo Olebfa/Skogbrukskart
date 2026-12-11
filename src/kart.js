@@ -2,6 +2,7 @@
 import Map from 'ol/Map.js';
 import View from 'ol/View.js';
 import TileLayer from 'ol/layer/Tile.js';
+import LayerGroup from 'ol/layer/Group.js';
 import XYZ from 'ol/source/XYZ.js';
 import TileWMS from 'ol/source/TileWMS.js';
 import { fromLonLat, toLonLat } from 'ol/proj.js';
@@ -11,15 +12,24 @@ import { defaults as defaultInteractions } from 'ol/interaction.js';
 import { BAKGRUNNSKART } from './kilder.js';
 import { tilstand, lagre, melding, forklarFeil } from './felles.js';
 import { hentLagoversikt, velgProjeksjon } from './wms.js';
+import { lagFlisLaster } from './flisfyll.js';
 
-export const bakgrunnslag = BAKGRUNNSKART.map(
-  (b) =>
-    new TileLayer({
-      visible: b.id === tilstand.bakgrunn,
-      source: b.url ? new XYZ({ url: b.url, maxZoom: b.maksZoom, attributions: b.kilde, crossOrigin: null }) : null,
-      properties: { id: b.id },
-    }),
-);
+// Esri-flyfoto: der et zoomnivå mangler, forstørres et grovere bilde i stedet for den grå «Map data not yet available»-flisen
+const xyz = (url, b) =>
+  new XYZ({ url, maxZoom: b.maksZoom, attributions: b.kilde, crossOrigin: null, ...(/World_Imagery/.test(url) && { tileLoadFunction: lagFlisLaster(url) }) });
+const flislag = (url, b) => new TileLayer({ source: xyz(url, b) });
+
+// Hvert bakgrunnskart er ett lag, eller en gruppe (flyfoto + veier og navn) for hybridkart
+export const bakgrunnslag = BAKGRUNNSKART.map((b) => {
+  const synlig = b.id === tilstand.bakgrunn;
+  if (b.overlegg)
+    return new LayerGroup({ visible: synlig, properties: { id: b.id }, layers: [b.url, ...b.overlegg].map((u) => flislag(u, b)) });
+  return new TileLayer({
+    visible: synlig,
+    source: b.url ? xyz(b.url, b) : null,
+    properties: { id: b.id },
+  });
+});
 
 export const view = new View({
   center: fromLonLat(tilstand.senter),

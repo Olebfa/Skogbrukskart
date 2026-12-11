@@ -22,6 +22,7 @@ export const tilstand = Object.assign(
     zoom: 6,
     eiendommer: [], // favoritter
     utmSone: 'auto', // 'auto' eller 32/33/35
+    alleTilknyttede: false, // eiendomssøk og Gårdskart med alle tilknyttede eiendommer
   },
   JSON.parse(localStorage.getItem(LAGRING) || '{}'),
 );

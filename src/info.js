@@ -4,7 +4,9 @@ import VectorSource from 'ol/source/Vector.js';
 import Feature from 'ol/Feature.js';
 import Point from 'ol/geom/Point.js';
 import WMSGetFeatureInfo from 'ol/format/WMSGetFeatureInfo.js';
-import { Style, Icon } from 'ol/style.js';
+import { Style, Icon, Stroke } from 'ol/style.js';
+import MultiLineString from 'ol/geom/MultiLineString.js';
+import { finnKlikkbart } from './klikkbare.js';
 
 import { HOYDE_API, EIENDOM_PUNKT_API, gardskartLenke, tjenesteForLag } from './kilder.js';
 import { sokEiendom, fjernEiendom, eiendomNokkel } from './eiendom.js';
@@ -13,7 +15,7 @@ import { $, el, tilstand, lagre, modus, formaterKoordinat, melding, UTM_SONER, u
 import { map, view } from './kart.js';
 import { olLagFor } from './kartlag.js';
 import { capsData } from './wms.js';
-import { visPanel, vedLukking } from './panel.js';
+import { visPanel, vedLukking, lukkPanel } from './panel.js';
 import { ikon } from './ikoner.js';
 
 const NAL_SVG =
@@ -46,14 +48,52 @@ export const fangKlikk = (fn) => fangere.push(fn);
 map.on('singleclick', (e) => {
   if (modus.aktiv) return;
   if (fangere.some((fn) => fn(e))) return;
+  // Trykk på en tegnet strek, et spor eller en vist grense (10 px slingringsmonn)
+  const treff = finnKlikkbart(e.coordinate, 10 * view.getResolution());
+  if (treff) return visObjekt(treff, e.coordinate);
   visPunkt(e.coordinate);
 });
 
-vedLukking('infopanel', () => markorKilde.clear());
+// Uthevingen av objektet som vises i panelet
+const uthevKilde = new VectorSource();
+map.addLayer(
+  new VectorLayer({
+    source: uthevKilde,
+    zIndex: 290,
+    style: new Style({ stroke: new Stroke({ color: 'rgba(0,122,255,0.55)', width: 10 }) }),
+  }),
+);
+
+vedLukking('infopanel', () => {
+  markorKilde.clear();
+  uthevKilde.clear();
+});
+
+const settTittel = (tekst) => ($('#infopanel .panel-topp h2').textContent = tekst);
+
+/** Viser info om et trykket objekt (tegning, spor, grense) med knapper for å fjerne det */
+function visObjekt({ feature, def }, koord) {
+  ++teller;
+  markorKilde.clear();
+  uthevKilde.clear();
+  const g = feature.getGeometry();
+  // Uthev streken (for flater: kanten)
+  uthevKilde.addFeature(new Feature(/Polygon/.test(g.getType()) ? new MultiLineString(g.getType() === 'Polygon' ? g.getCoordinates() : g.getCoordinates().flat()) : g.clone()));
+  const lukk = () => lukkPanel();
+  settTittel(def.tittel(feature));
+  fyll(
+    $('#infopanel-innhold'),
+    ...def.innhold(feature, lukk),
+    el('div', { class: 'objektbunn' }, el('button', { class: 'lenkeknapp liten', onclick: () => visPunkt(koord) }, 'Vis punktinfo her i stedet')),
+  );
+  visPanel('infopanel', { veksle: false });
+}
 
 export function visPunkt(koord) {
   const id = ++teller;
   markorKilde.clear();
+  uthevKilde.clear();
+  settTittel('Punkt');
   markorKilde.addFeature(new Feature(new Point(koord)));
   let k = formaterKoordinat(koord);
   const hoyde = el('span', { class: 'dempet' }, 'henter …');
@@ -175,15 +215,36 @@ function visEiendom(e) {
     oppdater();
   };
   oppdater();
+  const gardskart = el('a', { class: 'sekundaerknapp liten', target: '_blank', rel: 'noopener' }, 'Gårdskart ↗');
+  const settLenke = () => (gardskart.href = gardskartLenke(e, 'landbrukseiendom', { alle: tilstand.alleTilknyttede }));
+  settLenke();
+  const alleBoks = el('input', {
+    type: 'checkbox',
+    checked: !!tilstand.alleTilknyttede,
+    onchange: async (ev) => {
+      eiendom.settAlleTilknyttede(ev.target.checked);
+      settLenke();
+      // Vises grensene allerede, vis dem på nytt med eller uten de tilknyttede
+      if (eiendom.vistEiendom === nokkel) {
+        grenseknapp.textContent = 'Henter …';
+        await sokEiendom(e);
+        oppdater();
+      }
+    },
+  });
+  const landbruk = el('div', { class: 'liten dempet' });
+  eiendom.hentTilknyttede(e).then((liste) => {
+    if (!liste?.length || liste.length < 2) return;
+    const egen = eiendomNokkel(e);
+    landbruk.textContent = `Del av landbrukseiendom med ${liste.length} grunneiendommer: ${liste
+      .map((x) => `${x.gnr}/${x.bnr}${x.fnr !== '0' ? '/' + x.fnr : ''}${eiendomNokkel(x) === egen ? ' (denne)' : ''}${x.knr !== e.knr ? ` (kommune ${x.knr})` : ''}`)
+      .join(', ')}`;
+  });
   return [
     el('div', {}, 'Eiendom: ', el('strong', {}, `gnr/bnr ${tekst}`), el('span', { class: 'dempet' }, ` · kommune ${e.knr}`)),
-    el(
-      'div',
-      { class: 'smaa-knapper' },
-      el('a', { class: 'sekundaerknapp liten', href: gardskartLenke(e, 'landbrukseiendom'), target: '_blank', rel: 'noopener' }, 'Gårdskart ↗'),
-      grenseknapp,
-      el('a', { class: 'liten', href: gardskartLenke(e), target: '_blank', rel: 'noopener' }, 'bare grunneiendommen ↗'),
-    ),
+    landbruk,
+    el('div', { class: 'smaa-knapper' }, gardskart, grenseknapp, el('a', { class: 'liten', href: gardskartLenke(e), target: '_blank', rel: 'noopener' }, 'bare grunneiendommen ↗')),
+    el('label', { class: 'avkrysning liten' }, alleBoks, ' Alle tilknyttede eiendommer'),
   ];
 }
 
