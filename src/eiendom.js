@@ -8,6 +8,7 @@ import { getArea } from 'ol/sphere.js';
 import { EIENDOM_API, KOMMUNE_API, KILDEN_EIENDOMMER, gardskartLenke } from './kilder.js';
 import { $, el, tilstand, lagre, formaterAreal, fyll, melding } from './felles.js';
 import { leggTilKlikkbart } from './klikkbare.js';
+import { varsleEndring } from './lager.js';
 import { map, view } from './kart.js';
 import { vedApning } from './panel.js';
 
@@ -153,6 +154,7 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }, { alle = tilstand.alleT
             if (!tilstand.eiendommer.some((e) => e.tittel === tittel)) {
               tilstand.eiendommer.push({ ...id, tittel });
               lagre();
+              varsleEndring('eiendommer');
               renderFavoritter();
             }
           },
@@ -168,7 +170,8 @@ export async function sokEiendom({ knr, gnr, bnr, fnr }, { alle = tilstand.alleT
   }
 }
 
-function renderFavoritter() {
+/** Tegner listen over lagrede eiendommer på nytt (også etter synkronisering) */
+export function renderFavoritter() {
   const liste = $('#favoritter');
   fyll(liste, 
     ...tilstand.eiendommer.map((e) =>
@@ -184,6 +187,7 @@ function renderFavoritter() {
             onclick: () => {
               tilstand.eiendommer = tilstand.eiendommer.filter((x) => x.tittel !== e.tittel);
               lagre();
+              varsleEndring('eiendommer');
               renderFavoritter();
             },
           },

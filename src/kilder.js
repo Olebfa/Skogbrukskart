@@ -279,3 +279,7 @@ export function norgeIBilderLenke([xmin, ymin, xmax, ymax]) {
 
 // Kartverkets høydedata (terrenghøyde i punkt)
 export const HOYDE_API = 'https://ws.geonorge.no/hoydedata/v1/punkt';
+
+// Lagring i skyen: et privat GitHub-repo der hver bruker har sin mappe (brukere/<navn>/)
+export const SYNK_REPO = 'Olebfa/Skogbrukskart-data';
+export const GITHUB_API = 'https://api.github.com';

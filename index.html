@@ -51,6 +51,7 @@
       <button role="menuitem" data-panel="sporpanel"><svg viewBox="0 0 24 24"><path d="M6.5 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6 9v4.5A4.5 4.5 0 0 0 10.5 18H13v-2h-2.5A2.5 2.5 0 0 1 8 13.5V12h5.5a4.5 4.5 0 0 0 0-9H11v2h2.5a2.5 2.5 0 0 1 0 5H8V9H6Z"/></svg><span>GPS-spor</span></button>
       <button role="menuitem" data-panel="obspanel"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm1 10h-2V9H8V7h3V4h2v3h3v2h-3v3Z"/></svg><span>Observasjoner</span></button>
       <button role="menuitem" id="knapp-grense"><svg viewBox="0 0 24 24"><path d="M3 3h2v18H3V3Zm16 0h2v18h-2V3ZM7 11h6.2l-2.6-2.6L12 7l5 5-5 5-1.4-1.4 2.6-2.6H7v-2Z"/></svg><span>Avstand til grense</span></button>
+      <button role="menuitem" data-panel="synkpanel"><svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A6 6 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96ZM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95A5.47 5.47 0 0 1 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11A2.98 2.98 0 0 1 22 15c0 1.65-1.35 3-3 3Z"/></svg><span>Lagring i skyen</span></button>
     </div>
 
     <section id="lagpanel" class="panel" hidden>
@@ -81,6 +82,11 @@
     <section id="sporpanel" class="panel" hidden>
       <header class="panel-topp"><span class="handtak"></span><h2>GPS-spor</h2><button class="lukk" aria-label="Lukk">✕</button></header>
       <div id="sporpanel-innhold" class="panel-innhold"></div>
+    </section>
+
+    <section id="synkpanel" class="panel" hidden>
+      <header class="panel-topp"><span class="handtak"></span><h2>Lagring i skyen</h2><button class="lukk" aria-label="Lukk">✕</button></header>
+      <div id="synkpanel-innhold" class="panel-innhold"></div>
     </section>
 
     <section id="obspanel" class="panel" hidden>

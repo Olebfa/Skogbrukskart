@@ -13,6 +13,7 @@ import { visPanel, vedApning, vedLukking, apentPanel } from './panel.js';
 import { visProfil } from './profil.js';
 import { ikon } from './ikoner.js';
 import { leggTilKlikkbart } from './klikkbare.js';
+import { varsleEndring } from './lager.js';
 
 const LAGRING = 'skogbrukskart:tegninger';
 const FARGE = '#ff9500';
@@ -80,11 +81,19 @@ function lagreAlle() {
     }),
   );
   localStorage.setItem(LAGRING, JSON.stringify(data));
+  varsleEndring('tegninger');
 }
 
 function lastAlle() {
   const data = JSON.parse(localStorage.getItem(LAGRING) || 'null');
   if (data) kilde.addFeatures(geojson.readFeatures(data));
+}
+
+/** Leser tegningene på nytt (etter synkronisering) */
+export function lastTegningerPaaNytt() {
+  kilde.clear();
+  lastAlle();
+  renderPanel();
 }
 
 // ---------- Tegning ----------

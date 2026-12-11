@@ -23,6 +23,25 @@ Kilden) og Kartverket.
 - Eiendomsoppslag på kommune/gnr/bnr/fnr: viser grensene, areal og lenke til Gårdskart.
   Kan ta med alle tilknyttede eiendommer i landbrukseiendommen. Eiendommer kan lagres
 - Husker valgte lag, kartutsnitt og lagrede eiendommer
+- Lagring i skyen: data lagres per brukernavn i et privat GitHub-repo og kan hentes på andre enheter
+
+## Lagring i skyen
+Dataene lagres i det private repoet `Olebfa/Skogbrukskart-data`, i mappen
+`brukere/<brukernavn>/` (`data.json` og `bilder/`).
+
+Oppsett (én gang, av administratoren):
+1. Lag en nøkkel på GitHub: Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens → Generate new token. Velg «Only select repositories» →
+   `Skogbrukskart-data`, og under Permissions → Repository permissions: «Contents: Read and write».
+2. Åpne appen → Verktøy → Lagring i skyen → «Sett opp tilgang». Lim inn nøkkelen og
+   velg et felles passord. Appen lager en invitasjonslenke.
+3. Send lenken til brukerne, og gi dem passordet på en annen måte.
+4. Hver bruker åpner lenken én gang og logger inn med et brukernavn og passordet.
+
+Nøkkelen krypteres med passordet (PBKDF2 og AES-GCM) og står aldri i klartekst i appen
+eller lenken. Alle med passordet kan i prinsippet lese hverandres data. Når nøkkelen
+går ut, lager administratoren en ny invitasjon. Er en enhet allerede innlogget, kan den
+legge inn den nye nøkkelen under «Endre tilgang».
 
 ## Installere på iPhone
 1. Åpne `https://olebfa.github.io/Skogbrukskart/` i **Safari**.

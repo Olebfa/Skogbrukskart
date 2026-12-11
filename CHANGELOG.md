@@ -7,6 +7,23 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.8.0] – 2026-12-11
+Lagring i skyen.
+
+### Lagt til
+- Lagring i skyen (Verktøy → Lagring i skyen). Tegninger og målinger, lagrede
+  eiendommer, GPS-spor, observasjoner og bilder lagres i et privat GitHub-repo
+  (Olebfa/Skogbrukskart-data), i en egen mappe per brukernavn. Logg inn med samme
+  brukernavn på en annen enhet for å hente dataene der.
+  - Administratoren limer inn en GitHub-nøkkel som bare gjelder lagringsrepoet, og
+    velger et felles passord. Appen krypterer nøkkelen med passordet og lager en
+    invitasjonslenke. Nøkkelen ligger aldri ukryptert i appen eller i lenken.
+  - Synkroniserer automatisk når noe endres, når appen åpnes og når nettet kommer
+    tilbake, og med knappen «Synkroniser nå».
+  - Sletting og endringer følger med mellom enhetene. Endres det samme objektet på
+    to enheter, vinner den som synkroniserer.
+  - Pågående GPS-sporing lagres først når sporet er avsluttet.
+
 ## [0.7.0] – 2026-12-11
 Trykk på objekter i kartet, hybridkart og hele landbrukseiendommer.
 
@@ -225,7 +242,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.7.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.6.1...v0.7.0
 [0.4.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.0...v0.4.1

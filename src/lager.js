@@ -32,10 +32,22 @@ async function kjor(lager, modus, fn) {
   });
 }
 
+// Varsler om endringer, så synkroniseringen kan lagre i skyen etterpå.
+// Synkroniseringen selv skriver med { stille: true } for å ikke sette i gang seg selv.
+export const endringer = new EventTarget();
+export const varsleEndring = (hva) => endringer.dispatchEvent(new CustomEvent('endret', { detail: hva }));
+
 export const alle = (lager) => kjor(lager, 'readonly', (s) => s.getAll());
+export const nokler = (lager) => kjor(lager, 'readonly', (s) => s.getAllKeys());
 export const hent = (lager, id) => kjor(lager, 'readonly', (s) => s.get(id));
-export const lagre = (lager, obj) => kjor(lager, 'readwrite', (s) => s.put(obj));
-export const slett = (lager, id) => kjor(lager, 'readwrite', (s) => s.delete(id));
+export const lagre = async (lager, obj, { stille = false } = {}) => {
+  await kjor(lager, 'readwrite', (s) => s.put(obj));
+  if (!stille) varsleEndring(lager);
+};
+export const slett = async (lager, id, { stille = false } = {}) => {
+  await kjor(lager, 'readwrite', (s) => s.delete(id));
+  if (!stille) varsleEndring(lager);
+};
 
 export const nyId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 

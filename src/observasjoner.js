@@ -574,6 +574,13 @@ vedLukking('obspanel', () => {
 // Knapp i punktinfo
 leggTilPunkthandling((koord) => el('button', { class: 'sekundaerknapp liten', onclick: () => nyObservasjon(koord, null) }, '+ Ny observasjon her'));
 
+/** Leser observasjonene på nytt (etter synkronisering) */
+export async function lastObsPaaNytt() {
+  observasjoner = (await lager.alle(lager.OBS)).sort((a, b) => b.opprettet - a.opprettet);
+  tegn();
+  if (apentPanel() === 'obspanel') render();
+}
+
 // ---------- Oppstart ----------
 (async () => {
   try {

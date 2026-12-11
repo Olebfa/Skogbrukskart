@@ -519,3 +519,10 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
 /* Info om trykket objekt */
 .panel .objektnavn { text-transform: none; letter-spacing: 0; font-size: 17px; color: var(--tekst); margin: 2px 0 8px; }
 .objektbunn { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--linje); }
+
+/* Lagring i skyen */
+#synkpanel form label.bred, #synkpanel form label { margin: 0 0 10px; }
+#synkpanel input:not([type=checkbox]) { width: 100%; box-sizing: border-box; }
+.synk-oppsett { margin-top: 18px; border-top: 1px solid var(--linje, #ddd); padding-top: 10px; }
+.synk-oppsett summary { cursor: pointer; font-size: 14px; color: var(--aksent); padding: 4px 0; }
+.invitasjon { font-size: 12px; font-family: ui-monospace, monospace; }

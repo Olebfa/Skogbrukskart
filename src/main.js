@@ -14,6 +14,7 @@ import './flyfoto.js';
 import './spor.js';
 import './observasjoner.js';
 import './grense.js';
+import './synk.js';
 
 lastWmsBakgrunner();
 lastAktiveLag();
