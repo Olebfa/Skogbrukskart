@@ -15,6 +15,7 @@ import { $, el, tilstand, lagre, modus, formaterKoordinat, melding, UTM_SONER, u
 import { map, view } from './kart.js';
 import { olLagFor } from './kartlag.js';
 import { capsData } from './wms.js';
+import { HELNING_URL, helningIPunkt, klasseFor } from './helning.js';
 import { visPanel, vedLukking, lukkPanel } from './panel.js';
 import { ikon } from './ikoner.js';
 
@@ -261,6 +262,7 @@ async function hentHoyde({ lat, lon }) {
 const FORMATER = ['application/geo+json', 'application/json', 'application/vnd.ogc.gml', 'application/vnd.ogc.gml/3.1.1', 'text/xml', 'text/plain', 'text/html'];
 
 async function hentInfo(a, koord) {
+  if (a.url === HELNING_URL) return hentHelning(koord);
   const caps = capsData[a.url];
   const laginfo = caps?.lag.find((l) => l.lag === a.lag);
   if (laginfo && !laginfo.sporbar) return { melding: 'Dette laget gir ikke informasjon om punkter.' };
@@ -280,6 +282,30 @@ async function hentInfo(a, koord) {
     return tolk(tekst, format);
   } catch (e) {
     return { melding: e.name === 'AbortError' ? 'Tjenesten svarte ikke i tide.' : 'Tjenesten tillot ikke oppslaget (CORS) eller svarte ikke.' };
+  }
+}
+
+async function hentHelning(koord) {
+  try {
+    const p = await helningIPunkt(koord);
+    if (p == null) return { melding: 'Ingen høydedata i dette punktet.' };
+    const k = klasseFor(p);
+    const grader = (Math.atan(p / 100) * 180) / Math.PI;
+    return {
+      elementer: [
+        el(
+          'div',
+          { class: 'helning-info' },
+          el('span', { class: 'helning-farge', style: `background: rgba(${k.farge},${k.alfa})` }),
+          el('strong', {}, `${Math.round(p)} % `),
+          el('span', { class: 'dempet' }, `(${Math.round(grader)}°) · klasse ${k.klasse}, ${k.navn.toLowerCase()}`),
+        ),
+        el('div', {}, k.tekst),
+        el('div', { class: 'dempet' }, 'Målt over 10 m i terrenget. Bæreevne, stein og ujevnheter avgjør også om det er kjørbart.'),
+      ],
+    };
+  } catch {
+    return { melding: 'Fikk ikke hentet høydedata fra Kartverket.' };
   }
 }
 
@@ -382,6 +408,7 @@ function tolkTekst(tekst) {
 
 function visResultat(r) {
   if (r.melding) return [el('span', { class: 'dempet' }, r.melding)];
+  if (r.elementer) return r.elementer;
   if (r.tekst) return [el('pre', { class: 'infotekst' }, r.tekst.slice(0, 2000))];
   if (!r.objekter?.length) return [el('span', { class: 'dempet' }, 'Ingen data i dette punktet.')];
   return r.objekter.slice(0, 5).map((o) =>

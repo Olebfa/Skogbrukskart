@@ -8,6 +8,7 @@ Kilden) og Kartverket.
 - Bakgrunnskart: topografisk kart og gråtone fra Kartverket, flyfoto fra Esri World Imagery, og hybridkart (flyfoto med veier og stedsnavn)
 - Kartlag fra NIBIO, gruppert som Skog / Jordbruk / Eiendom: skogbruksplan, SR16, AR5, MiS,
   vernskog, dyrkbar jord, jordsmonn og matrikkelkart, med norske navn
+- Helningskart med fast skala (terrengklasser 1–5 for kjøring), beregnet fra Kartverkets terrengmodell
 - Lagoversikten hentes direkte fra tjenestene, så alle lagene deres kan velges
 - Lagmeny med faner, søk, grupper og styring av aktive lag (rekkefølge, synlighet, tegnforklaring)
 - Trykk i kartet: koordinater, høyde, eiendom (med knapp til Gårdskart) og informasjon fra kartlagene

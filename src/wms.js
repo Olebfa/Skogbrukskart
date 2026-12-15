@@ -20,6 +20,12 @@ export const tjenesteStatus = {}; // tjeneste-id -> 'laster' | 'ok' | 'feil'
  */
 export function hentLagoversikt(url) {
   if (lopende[url]) return lopende[url];
+  if (url.startsWith('beregnet:')) {
+    // Lag som regnes ut i appen: ingen tjeneste å spørre
+    const t = TJENESTER.find((x) => x.url === url);
+    capsData[url] = { lag: t.forslag.map((f) => ({ lag: f.lag, navn: f.navn, tegnforklaring: null, sporbar: true })), crs: ['EPSG:3857'], formater: [], infoformater: [] };
+    return (lopende[url] = Promise.resolve(capsData[url]));
+  }
   lopende[url] = (async () => {
     const lagret = JSON.parse(localStorage.getItem(CAPS_LAGRING + url) || 'null');
     if (lagret && Date.now() - lagret.tid < CAPS_GYLDIG_MS) return lagret.data;

@@ -7,6 +7,22 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.9.0] – 2026-12-15
+Helningskart.
+
+### Lagt til
+- Kartlaget «Helning (terrengklasser for kjøring)» under Kartlag → Skog. Det
+  fargelegger terrenget etter hvor bratt det er, med fast skala etter
+  helningsklassene i terrengklassifiseringen for skogsmaskiner:
+  1 Lett 0–10 %, 2 Middels 10–20 %, 3 Krevende 20–33 %, 4 Svært bratt 33–50 %,
+  5 Ikke kjørbart over 50 %.
+  - Helningen regnes ut i appen fra Kartverkets terrengmodell (1 m), målt over
+    10 m i terrenget så små knauser og grøfter ikke dominerer.
+  - Vises fra zoomnivå 11 (kommunenivå) og innover.
+  - Trykk i kartet viser helningen i prosent og grader, klasse og hva den betyr
+    for kjøring.
+  - Tegnforklaring under Aktive lag.
+
 ## [0.8.0] – 2026-12-11
 Lagring i skyen.
 
@@ -242,7 +258,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.8.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.6.1...v0.7.0
 [0.4.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.4.1...v0.4.2

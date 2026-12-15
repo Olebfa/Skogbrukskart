@@ -90,6 +90,16 @@ export const TJENESTER = [
     ],
   },
   {
+    // Beregnes i appen fra Kartverkets terrengmodell (se helning.js)
+    id: 'helning',
+    navn: 'Terreng – helning og kjørbarhet',
+    gruppe: 'Skog',
+    url: 'beregnet:helning',
+    kilde: 'Helning beregnet fra terrengmodell © Kartverket',
+    beregnet: true,
+    forslag: [{ lag: 'helning', navn: 'Helning (terrengklasser for kjøring)' }],
+  },
+  {
     id: 'sr16',
     navn: 'SR16 skogressurskart – ruter 16 × 16 m',
     gruppe: 'Skog',
