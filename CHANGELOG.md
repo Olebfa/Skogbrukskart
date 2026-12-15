@@ -7,6 +7,19 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.10.2] – 2026-12-15
+
+### Rettet
+- Helningskartet og helningspilene lastet tregt, særlig på mobilnett. Hver kartrute
+  hentet nesten 600 kB høydedata. Nå hentes høydene i blokker som passer med
+  Kartverkets leveranse, med 2–5 m punktavstand når man har zoomet inn. Det er
+  2–9 ganger mindre data per skjermbilde (ca. 0,5 MB ved zoom 15–16), og
+  helningen måles fortsatt over 10 m.
+- Pilene henter ikke lenger data utenfor skjermen, og deler alltid høydedata med
+  helningskartet.
+- Ny forespørsel ved feil (ustabilt nett), tidsavbrudd etter 25 s og en melding
+  hvis høydedataene ikke kan hentes.
+
 ## [0.10.1] – 2026-12-15
 
 ### Endret
@@ -283,7 +296,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.1...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.8.0...v0.9.0

@@ -88,12 +88,20 @@ const buffer = new Map();
 function hentHoyder([minX, minY, maxX, maxY], bredde, hoyde) {
   const url = `${WCS}&bbox=${minX},${minY},${maxX},${maxY}&width=${bredde}&height=${hoyde}`;
   if (!buffer.has(url)) {
-    const lofte = (async () => {
-      const svar = await fetch(url);
-      if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
-      if (!/tiff/.test(svar.headers.get('content-type') || '')) throw new Error('Tjenesten svarte ikke med høydedata');
-      return lesTiff(await svar.arrayBuffer(), bredde, hoyde);
-    })();
+    const hent = async () => {
+      const kontroll = new AbortController();
+      const tid = setTimeout(() => kontroll.abort(), 25000);
+      try {
+        const svar = await fetch(url, { signal: kontroll.signal });
+        if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
+        if (!/tiff/.test(svar.headers.get('content-type') || '')) throw new Error('Tjenesten svarte ikke med høydedata');
+        return lesTiff(await svar.arrayBuffer(), bredde, hoyde);
+      } finally {
+        clearTimeout(tid);
+      }
+    };
+    // Ett nytt forsøk ved feil (ustabilt mobilnett)
+    const lofte = hent().catch(() => new Promise((ok) => setTimeout(ok, 1500)).then(hent));
     lofte.catch(() => buffer.delete(url));
     buffer.set(url, lofte);
     if (buffer.size > 48) buffer.delete(buffer.keys().next().value);
@@ -141,35 +149,54 @@ function kantFor(oppl, lat) {
 const grid = createXYZ({ tileSize: FLIS, maxZoom: 16 });
 
 /** Høyder for en flis med kant rundt, og det som trengs for å regne helning */
+// Høydene hentes i blokker på 256 × 256 (zoom 14 og ut) eller 128 × 128 punkter
+// (zoom 15 og inn). Kartverket leverer i blokker på 128, så andre størrelser blir
+// rundet opp og gir mye mer data. Punktavstanden blir da 2–5 m i terrenget når man
+// har zoomet inn, som er nok når helningen måles over 10 m.
 async function flisdata(flisEllerKoord) {
   const koord = Array.isArray(flisEllerKoord) ? flisEllerKoord : flisEllerKoord.getTileCoord();
   const [minX, minY, maxX, maxY] = grid.getTileCoordExtent(koord);
-  const oppl = (maxX - minX) / FLIS;
   const lat = 2 * Math.atan(Math.exp((minY + maxY) / 2 / 6378137)) - Math.PI / 2;
-  const k = kantFor(oppl, lat);
-  const n = FLIS + 2 * k;
+  const n = koord[0] <= 14 ? 256 : 128;
+  const k = kantFor((maxX - minX) / n, lat);
+  const s = n - 2 * k; // punkter som dekker selve flisen
+  const oppl = (maxX - minX) / s;
   const hoyder = await hentHoyder([minX - k * oppl, minY - k * oppl, maxX + k * oppl, maxY + k * oppl], n, n);
-  return { hoyder, n, k, oppl, topp: maxY + k * oppl };
+  return { hoyder, n, k, s, oppl, topp: maxY + k * oppl };
 }
+
+let flisfeil = 0;
+let varsleFeil = null;
+/** Kalles når flere fliser på rad ikke kunne lastes */
+export const vedHelningsfeil = (fn) => (varsleFeil = fn);
 
 async function lastFlis(flis) {
   try {
-    const { hoyder, n, k, oppl, topp } = await flisdata(flis);
+    const { hoyder, n, k, s, oppl, topp } = await flisdata(flis);
     const prosent = helninger(hoyder, n, n, k, oppl, topp);
-    const lerret = document.createElement('canvas');
-    lerret.width = lerret.height = FLIS;
-    const ctx = lerret.getContext('2d');
-    const bilde = ctx.createImageData(FLIS, FLIS);
+    const lite = document.createElement('canvas');
+    lite.width = lite.height = s;
+    const ctx = lite.getContext('2d');
+    const bilde = ctx.createImageData(s, s);
     for (let i = 0; i < prosent.length; i++) {
       const p = prosent[i];
       if (Number.isNaN(p)) continue; // gjennomsiktig
       bilde.data.set(TABELL.subarray(Math.min(200, Math.round(p * 2)) * 4, Math.min(200, Math.round(p * 2)) * 4 + 4), i * 4);
     }
     ctx.putImageData(bilde, 0, 0);
+    // Forstørr til flisstørrelse med utjevning
+    const lerret = document.createElement('canvas');
+    lerret.width = lerret.height = FLIS;
+    const stor = lerret.getContext('2d');
+    stor.imageSmoothingEnabled = true;
+    stor.imageSmoothingQuality = 'high';
+    stor.drawImage(lite, 0, 0, FLIS, FLIS);
     flis.setImage(lerret);
+    flisfeil = 0;
   } catch (e) {
     console.warn('Helningsflis feilet', e);
     flis.setState(TileState.ERROR);
+    if (++flisfeil === 3) varsleFeil?.();
   }
 }
 
@@ -203,18 +230,18 @@ const cellebuffer = new Map(); // 'z/x/y' -> Promise<{ sx, sy, n }>
 function cellerFor(koord) {
   const nokkel = koord.join('/');
   if (!cellebuffer.has(nokkel)) {
-    const lofte = flisdata(koord).then(({ hoyder, n, k, oppl, topp }) => {
+    const lofte = flisdata(koord).then(({ hoyder, n, k, s, oppl, topp }) => {
       const { gx, gy } = gradienter(hoyder, n, n, k, oppl, topp);
       const sx = new Float32Array(CELLER * CELLER);
       const sy = new Float32Array(CELLER * CELLER);
       const antall = new Uint16Array(CELLER * CELLER);
-      for (let y = 0; y < FLIS; y++)
-        for (let x = 0; x < FLIS; x++) {
-          const v = gx[y * FLIS + x];
+      for (let y = 0; y < s; y++)
+        for (let x = 0; x < s; x++) {
+          const v = gx[y * s + x];
           if (Number.isNaN(v)) continue;
-          const c = ((y / CELLE) | 0) * CELLER + ((x / CELLE) | 0);
+          const c = Math.floor(((y + 0.5) * CELLER) / s) * CELLER + Math.floor(((x + 0.5) * CELLER) / s);
           sx[c] += v;
-          sy[c] += gy[y * FLIS + x];
+          sy[c] += gy[y * s + x];
           antall[c]++;
         }
       return { sx, sy, antall };
@@ -268,7 +295,7 @@ function lagPilkilde() {
     // Fliser som trengs, og deres ferdige celler
     const fliser = new Map();
     let mangler = false;
-    grid.forEachTileCoord([minX - S, minY - S, maxX + S, maxY + S], z, (koord) => {
+    grid.forEachTileCoord([minX - halv, minY - halv, maxX + halv, maxY + halv], z, (koord) => {
       const lofte = cellerFor(koord);
       if (lofte.ferdig) fliser.set(koord.join('/'), lofte.ferdig);
       else {
@@ -299,7 +326,7 @@ function lagPilkilde() {
             sy += d.sy[c];
             n += d.antall[c];
           }
-        if (n < 8) continue;
+        if (n < 3) continue;
         sx /= n;
         sy /= n;
         const prosent = Math.hypot(sx, sy) * 100;
@@ -314,7 +341,7 @@ function lagPilkilde() {
       }
     return lerret;
   };
-  kilde = new ImageCanvasSource({ canvasFunction: tegn, ratio: 1.2, projection: 'EPSG:3857', attributions: KILDE });
+  kilde = new ImageCanvasSource({ canvasFunction: tegn, ratio: 1, projection: 'EPSG:3857', attributions: KILDE });
   return kilde;
 }
 

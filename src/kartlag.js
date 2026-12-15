@@ -6,7 +6,7 @@ import { TJENESTER, lagnavn } from './kilder.js';
 import { tilstand, lagre, melding } from './felles.js';
 import { map, view } from './kart.js';
 import { hentLagoversikt, velgProjeksjon, capsData } from './wms.js';
-import { HELNING_URL, lagHelningslag, lagPillag, tegnforklaring as helningForklaring, pilforklaring, MIN_ZOOM as HELNING_MIN_ZOOM } from './helning.js';
+import { HELNING_URL, lagHelningslag, lagPillag, vedHelningsfeil, tegnforklaring as helningForklaring, pilforklaring, MIN_ZOOM as HELNING_MIN_ZOOM } from './helning.js';
 
 const nokkel = (url, lag) => `${url}|${lag}`;
 const olLag = {}; // nokkel -> TileLayer
@@ -18,6 +18,8 @@ const varsle = () => lyttere.forEach((fn) => fn());
 export const erAktiv = (url, lag) => tilstand.aktive.some((a) => a.url === url && a.lag === lag);
 export const olLagFor = (a) => olLag[nokkel(a.url, a.lag)];
 export const tjenesteFor = (url) => TJENESTER.find((t) => t.url === url);
+
+vedHelningsfeil(() => melding('Fikk ikke hentet høydedata fra Kartverket. Sjekk nettforbindelsen, eller prøv igjen om litt.', 5000));
 
 function oppdaterRekkefolge() {
   tilstand.aktive.forEach((a, i) => olLagFor(a)?.setZIndex(10 + i));
