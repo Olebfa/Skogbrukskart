@@ -9,6 +9,8 @@
 import TileLayer from 'ol/layer/Tile.js';
 import TileImage from 'ol/source/TileImage.js';
 import TileState from 'ol/TileState.js';
+import ImageLayer from 'ol/layer/Image.js';
+import ImageCanvasSource from 'ol/source/ImageCanvas.js';
 import { createXYZ } from 'ol/tilegrid.js';
 import { toLonLat } from 'ol/proj.js';
 
@@ -139,8 +141,9 @@ function kantFor(oppl, lat) {
 const grid = createXYZ({ tileSize: FLIS, maxZoom: 16 });
 
 /** Høyder for en flis med kant rundt, og det som trengs for å regne helning */
-async function flisdata(flis) {
-  const [minX, minY, maxX, maxY] = grid.getTileCoordExtent(flis.getTileCoord());
+async function flisdata(flisEllerKoord) {
+  const koord = Array.isArray(flisEllerKoord) ? flisEllerKoord : flisEllerKoord.getTileCoord();
+  const [minX, minY, maxX, maxY] = grid.getTileCoordExtent(koord);
   const oppl = (maxX - minX) / FLIS;
   const lat = 2 * Math.atan(Math.exp((minY + maxY) / 2 / 6378137)) - Math.PI / 2;
   const k = kantFor(oppl, lat);
@@ -187,55 +190,46 @@ export function lagHelningslag(a) {
 }
 
 // ---------- Helningspiler (fallretning) ----------
-const PIL_CELLER = 6; // piler per flisbredde (ca. 43 px mellom dem)
-const PIL_AVSTAND = FLIS / PIL_CELLER;
+// Pilene tegnes på nytt for hver visning, med fast størrelse og avstand på
+// skjermen. Stigningen hentes fra de samme flisene som helningskartet, og
+// summeres i små celler per flis (bufret), så hver pil kan vise snittet for
+// området rundt seg.
+const PIL_AVSTAND = 42; // skjermpunkter mellom pilene
 const PIL_MIN = 5; // % – flatere enn dette får ingen pil
+const CELLE = 4; // px i flisen per celle
+const CELLER = FLIS / CELLE;
+const cellebuffer = new Map(); // 'z/x/y' -> Promise<{ sx, sy, n }>
 
-async function lastPilflis(flis) {
-  try {
-    const { hoyder, n, k, oppl, topp } = await flisdata(flis);
-    const { gx, gy } = gradienter(hoyder, n, n, k, oppl, topp);
-    const r = Math.min(2, Math.ceil(devicePixelRatio || 1));
-    const lerret = document.createElement('canvas');
-    lerret.width = lerret.height = FLIS * r;
-    const ctx = lerret.getContext('2d');
-    ctx.scale(r, r);
-    ctx.lineCap = ctx.lineJoin = 'round';
-    const celler = PIL_CELLER;
-    for (let cy = 0; cy < celler; cy++)
-      for (let cx = 0; cx < celler; cx++) {
-        // Snittet av stigningen i ruta gir den generelle retningen på skråningen
-        let sx = 0, sy = 0, antall = 0;
-        const x0 = Math.round(cx * PIL_AVSTAND), y0 = Math.round(cy * PIL_AVSTAND);
-        for (let y = y0; y < Math.min(FLIS, y0 + PIL_AVSTAND); y += 2)
-          for (let x = x0; x < Math.min(FLIS, x0 + PIL_AVSTAND); x += 2) {
-            const v = gx[y * FLIS + x];
-            if (Number.isNaN(v)) continue;
-            sx += v;
-            sy += gy[y * FLIS + x];
-            antall++;
-          }
-        if (antall < 10) continue;
-        sx /= antall;
-        sy /= antall;
-        const prosent = Math.hypot(sx, sy) * 100;
-        if (prosent < PIL_MIN) continue;
-        // Pila peker nedover: motsatt av stigningen. Lengre pil = brattere.
-        const lengde = PIL_AVSTAND * (0.35 + 0.45 * Math.min(1, prosent / 50));
-        const ux = -sx / Math.hypot(sx, sy), uy = -sy / Math.hypot(sx, sy);
-        const mx = x0 + PIL_AVSTAND / 2, my = y0 + PIL_AVSTAND / 2;
-        tegnPil(ctx, mx - (ux * lengde) / 2, my - (uy * lengde) / 2, mx + (ux * lengde) / 2, my + (uy * lengde) / 2, klasseFor(prosent));
-      }
-    flis.setImage(lerret);
-  } catch (e) {
-    console.warn('Pilflis feilet', e);
-    flis.setState(TileState.ERROR);
+function cellerFor(koord) {
+  const nokkel = koord.join('/');
+  if (!cellebuffer.has(nokkel)) {
+    const lofte = flisdata(koord).then(({ hoyder, n, k, oppl, topp }) => {
+      const { gx, gy } = gradienter(hoyder, n, n, k, oppl, topp);
+      const sx = new Float32Array(CELLER * CELLER);
+      const sy = new Float32Array(CELLER * CELLER);
+      const antall = new Uint16Array(CELLER * CELLER);
+      for (let y = 0; y < FLIS; y++)
+        for (let x = 0; x < FLIS; x++) {
+          const v = gx[y * FLIS + x];
+          if (Number.isNaN(v)) continue;
+          const c = ((y / CELLE) | 0) * CELLER + ((x / CELLE) | 0);
+          sx[c] += v;
+          sy[c] += gy[y * FLIS + x];
+          antall[c]++;
+        }
+      return { sx, sy, antall };
+    });
+    lofte.catch(() => cellebuffer.delete(nokkel));
+    cellebuffer.set(nokkel, lofte);
+    lofte.then((d) => (lofte.ferdig = d));
+    if (cellebuffer.size > 160) cellebuffer.delete(cellebuffer.keys().next().value);
   }
+  return cellebuffer.get(nokkel);
 }
 
-function tegnPil(ctx, x1, y1, x2, y2, klasse) {
+function tegnPil(ctx, x1, y1, x2, y2, klasse, skala) {
   const v = Math.atan2(y2 - y1, x2 - x1);
-  const hode = 6;
+  const hode = 4 * skala;
   const sti = () => {
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -244,30 +238,92 @@ function tegnPil(ctx, x1, y1, x2, y2, klasse) {
     ctx.lineTo(x2, y2);
     ctx.lineTo(x2 - hode * Math.cos(v + 0.5), y2 - hode * Math.sin(v + 0.5));
   };
+  // Mørk kant gir kontrast mot både kart og helningsfarger; selve pila har klassens farge
   sti();
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = 'rgba(20,20,20,0.4)';
+  ctx.lineWidth = 3 * skala;
   ctx.stroke();
   sti();
-  ctx.strokeStyle = klasse.klasse >= 4 ? '#7a0019' : '#1d1d1f';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = `rgb(${klasse.farge})`;
+  ctx.lineWidth = 1.6 * skala;
   ctx.stroke();
 }
 
+function lagPilkilde() {
+  let kilde;
+  const tegn = (extent, opplosning, pikselforhold, storrelse) => {
+    const lerret = document.createElement('canvas');
+    lerret.width = Math.round(storrelse[0]);
+    lerret.height = Math.round(storrelse[1]);
+    const zoom = grid.getZForResolution(opplosning, 0);
+    if (zoom < MIN_ZOOM - 1) return lerret;
+    const z = Math.min(16, zoom);
+    const ctx = lerret.getContext('2d');
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const [minX, minY, maxX, maxY] = extent;
+    const S = PIL_AVSTAND * opplosning; // avstand mellom pilene i kartet (oppløsning er per skjermpunkt)
+    const halv = S / 2;
+    const flisOppl = grid.getResolution(z);
+    const celleStr = CELLE * flisOppl;
+    // Fliser som trengs, og deres ferdige celler
+    const fliser = new Map();
+    let mangler = false;
+    grid.forEachTileCoord([minX - S, minY - S, maxX + S, maxY + S], z, (koord) => {
+      const lofte = cellerFor(koord);
+      if (lofte.ferdig) fliser.set(koord.join('/'), lofte.ferdig);
+      else {
+        mangler = true;
+        lofte.then(() => kilde.changed(), () => {});
+      }
+    });
+    if (mangler && !fliser.size) return lerret;
+    const verden = grid.getTileCoordExtent([z, 0, 0]);
+    const x0 = verden[0];
+    const y0 = verden[3];
+    const flisBredde = FLIS * flisOppl;
+    // Pilene ligger i et fast rutenett i kartet, så de står stille når man drar i kartet
+    for (let my = Math.floor(minY / S) * S + halv; my < maxY + halv; my += S)
+      for (let mx = Math.floor(minX / S) * S + halv; mx < maxX + halv; mx += S) {
+        let sx = 0, sy = 0, n = 0;
+        for (let cy = my - halv + celleStr / 2; cy < my + halv; cy += celleStr)
+          for (let cx = mx - halv + celleStr / 2; cx < mx + halv; cx += celleStr) {
+            const fx = Math.floor((cx - x0) / flisBredde);
+            const fy = Math.floor((y0 - cy) / flisBredde);
+            const d = fliser.get(`${z}/${fx}/${fy}`);
+            if (!d) continue;
+            const ix = Math.floor((cx - x0 - fx * flisBredde) / celleStr);
+            const iy = Math.floor((y0 - cy - fy * flisBredde) / celleStr);
+            const c = iy * CELLER + ix;
+            if (!d.antall[c]) continue;
+            sx += d.sx[c];
+            sy += d.sy[c];
+            n += d.antall[c];
+          }
+        if (n < 8) continue;
+        sx /= n;
+        sy /= n;
+        const prosent = Math.hypot(sx, sy) * 100;
+        if (prosent < PIL_MIN) continue;
+        // Pila peker nedover: motsatt av stigningen. Lengre pil = brattere.
+        const lengde = PIL_AVSTAND * (0.22 + 0.23 * Math.min(1, prosent / 50)) * pikselforhold;
+        const ux = -sx / Math.hypot(sx, sy);
+        const uy = -sy / Math.hypot(sx, sy);
+        const px = ((mx - minX) / opplosning) * pikselforhold;
+        const py = ((maxY - my) / opplosning) * pikselforhold;
+        tegnPil(ctx, px - (ux * lengde) / 2, py - (uy * lengde) / 2, px + (ux * lengde) / 2, py + (uy * lengde) / 2, klasseFor(prosent), pikselforhold);
+      }
+    return lerret;
+  };
+  kilde = new ImageCanvasSource({ canvasFunction: tegn, ratio: 1.2, projection: 'EPSG:3857', attributions: KILDE });
+  return kilde;
+}
+
 export function lagPillag(a) {
-  return new TileLayer({
+  return new ImageLayer({
     opacity: a.opasitet ?? 0.9,
     visible: a.synlig !== false,
     minZoom: MIN_ZOOM - 0.5,
-    source: new TileImage({
-      tileGrid: grid,
-      projection: 'EPSG:3857',
-      attributions: KILDE,
-      transition: 0,
-      tilePixelRatio: Math.min(2, Math.ceil(devicePixelRatio || 1)),
-      tileUrlFunction: (c) => 'piler/' + c.join('/'),
-      tileLoadFunction: lastPilflis,
-    }),
+    source: lagPilkilde(),
   });
 }
 
@@ -305,13 +361,19 @@ export async function helningOgRetning(koord) {
 /** Tegnforklaring for pilene */
 export function pilforklaring() {
   const pil = (x, y, l, farge) =>
-    `<g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${x} ${y}h${l}m-6 -4l6 4l-6 4" stroke="#fff" stroke-width="4.5"/><path d="M${x} ${y}h${l}m-6 -4l6 4l-6 4" stroke="${farge}" stroke-width="2"/></g>`;
+    `<g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${x} ${y}h${l}m-3.7 -2.6l3.7 2.6l-3.7 2.6" stroke="#141414" stroke-opacity="0.4" stroke-width="3"/><path d="M${x} ${y}h${l}m-3.7 -2.6l3.7 2.6l-3.7 2.6" stroke="rgb(${farge})" stroke-width="1.6"/></g>`;
+  const rad = 26;
+  const topp = 54;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="92" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="13">` +
-    `<rect width="300" height="92" fill="#fff"/>` +
-    pil(4, 16, 18, '#1d1d1f') + `<text x="50" y="20" fill="#222">Pila peker nedover skråningen</text>` +
-    pil(4, 44, 34, '#1d1d1f') + `<text x="50" y="48" fill="#222">Lengre pil = brattere</text>` +
-    pil(4, 72, 34, '#7a0019') + `<text x="50" y="76" fill="#222">Mørk rød: over 33 % (klasse 4–5)</text>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="${topp + KLASSER.length * rad}" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="13">` +
+    `<rect width="300" height="${topp + KLASSER.length * rad}" fill="#fff"/>` +
+    `<text x="4" y="18" fill="#222">Pila peker nedover skråningen.</text>` +
+    `<text x="4" y="38" fill="#222">Lengre pil = brattere. Farge = helningsklasse:</text>` +
+    KLASSER.map((k, i) => {
+      const y = topp + i * rad + 10;
+      const spenn = k.til === Infinity ? `over ${k.fra} %` : `${k.fra}–${k.til} %`;
+      return pil(10, y, 9 + i * 4, k.farge) + `<text x="56" y="${y + 4}" fill="#222"><tspan font-weight="600">${k.klasse} ${k.navn}</tspan> · ${spenn}</text>`;
+    }).join('') +
     `</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

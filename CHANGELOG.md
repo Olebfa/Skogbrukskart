@@ -7,6 +7,15 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.10.1] – 2026-12-15
+
+### Endret
+- Helningspilene har samme farge som helningsklassen der de står (grønn, gul,
+  oransje, rød).
+- Pilene tegnes på nytt når du zoomer, med fast størrelse og avstand på skjermen.
+  Før ble de strukket sammen med kartrutene og ble store når man zoomet langt inn.
+- Pilene er kortere, tynnere og mer diskrete.
+
 ## [0.10.0] – 2026-12-15
 Helningspiler.
 
@@ -274,7 +283,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.7.0...v0.8.0
