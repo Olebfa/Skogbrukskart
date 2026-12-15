@@ -6,7 +6,7 @@ import { TJENESTER, lagnavn } from './kilder.js';
 import { tilstand, lagre, melding } from './felles.js';
 import { map, view } from './kart.js';
 import { hentLagoversikt, velgProjeksjon, capsData } from './wms.js';
-import { HELNING_URL, lagHelningslag, tegnforklaring as helningForklaring, MIN_ZOOM as HELNING_MIN_ZOOM } from './helning.js';
+import { HELNING_URL, lagHelningslag, lagPillag, tegnforklaring as helningForklaring, pilforklaring, MIN_ZOOM as HELNING_MIN_ZOOM } from './helning.js';
 
 const nokkel = (url, lag) => `${url}|${lag}`;
 const olLag = {}; // nokkel -> TileLayer
@@ -33,7 +33,7 @@ async function leggTilIKart(a) {
     /* bruk standard projeksjon */
   }
   if (!erAktiv(a.url, a.lag) || olLag[k]) return; // slått av mens vi ventet
-  const lag = a.url === HELNING_URL ? lagHelningslag(a) : new TileLayer({
+  const lag = a.url === HELNING_URL ? (a.lag === 'fallretning' ? lagPillag(a) : lagHelningslag(a)) : new TileLayer({
     opacity: a.opasitet ?? 0.7,
     visible: a.synlig !== false,
     source: new TileWMS({
@@ -56,8 +56,8 @@ async function leggTilIKart(a) {
 
 export function slaaPaa(tjeneste, lag, navn) {
   if (erAktiv(tjeneste.url, lag)) return;
-  if (tjeneste.url === HELNING_URL && view.getZoom() < HELNING_MIN_ZOOM) melding('Zoom inn for å se helningskartet. Det vises fra kommunenivå og innover.', 4500);
-  const a = { url: tjeneste.url, lag, navn, kilde: tjeneste.kilde, opasitet: 0.7, synlig: true };
+  if (tjeneste.url === HELNING_URL && view.getZoom() < HELNING_MIN_ZOOM) melding('Zoom inn for å se laget. Det vises fra kommunenivå og innover.', 4500);
+  const a = { url: tjeneste.url, lag, navn, kilde: tjeneste.kilde, opasitet: lag === 'fallretning' ? 0.9 : 0.7, synlig: true };
   tilstand.aktive.push(a);
   lagre();
   leggTilIKart(a);
@@ -110,7 +110,7 @@ export function fjernAlle() {
 }
 
 export function tegnforklaringUrl(a) {
-  if (a.url === HELNING_URL) return helningForklaring();
+  if (a.url === HELNING_URL) return a.lag === 'fallretning' ? pilforklaring() : helningForklaring();
   const fraCaps = capsData[a.url]?.lag.find((l) => l.lag === a.lag)?.tegnforklaring;
   if (fraCaps) return fraCaps;
   return (

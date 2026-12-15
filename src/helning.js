@@ -81,36 +81,53 @@ export function lesTiff(buffer, bredde, hoyde) {
   return ut;
 }
 
-async function hentHoyder([minX, minY, maxX, maxY], bredde, hoyde) {
-  const svar = await fetch(`${WCS}&bbox=${minX},${minY},${maxX},${maxY}&width=${bredde}&height=${hoyde}`);
-  if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
-  if (!/tiff/.test(svar.headers.get('content-type') || '')) throw new Error('Tjenesten svarte ikke med høydedata');
-  return lesTiff(await svar.arrayBuffer(), bredde, hoyde);
+// Siste høydeforespørsler huskes, så helningskartet og pilene deler samme data
+const buffer = new Map();
+function hentHoyder([minX, minY, maxX, maxY], bredde, hoyde) {
+  const url = `${WCS}&bbox=${minX},${minY},${maxX},${maxY}&width=${bredde}&height=${hoyde}`;
+  if (!buffer.has(url)) {
+    const lofte = (async () => {
+      const svar = await fetch(url);
+      if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
+      if (!/tiff/.test(svar.headers.get('content-type') || '')) throw new Error('Tjenesten svarte ikke med høydedata');
+      return lesTiff(await svar.arrayBuffer(), bredde, hoyde);
+    })();
+    lofte.catch(() => buffer.delete(url));
+    buffer.set(url, lofte);
+    if (buffer.size > 48) buffer.delete(buffer.keys().next().value);
+  }
+  return buffer.get(url);
 }
 
 // ---------- Helning ----------
 /**
- * Helning i prosent for hver piksel i et rutenett med kant `k` piksler rundt.
- * z: høyder (bredde × høyde, med kant), oppl: meter i kartet per piksel.
- * Ved bredden `breddegrad` er én meter i Web Mercator cos(φ) meter i terrenget.
+ * Stigning mot øst (gx) og mot sør (gy) for hver piksel i et rutenett med kant
+ * `k` piksler rundt (z: høyder, bredde × høyde med kant; oppl: meter i kartet per
+ * piksel). Én meter i Web Mercator er cos(φ) meter i terrenget.
  */
-function helninger(z, bredde, hoyde, k, oppl, topp) {
-  const ut = new Float32Array((bredde - 2 * k) * (hoyde - 2 * k)).fill(NaN);
-  const yMerc = (rad) => topp - (rad + 0.5) * oppl;
+function gradienter(z, bredde, hoyde, k, oppl, topp) {
+  const n = (bredde - 2 * k) * (hoyde - 2 * k);
+  const gx = new Float32Array(n).fill(NaN);
+  const gy = new Float32Array(n).fill(NaN);
   for (let y = k; y < hoyde - k; y++) {
-    const lat = (2 * Math.atan(Math.exp(yMerc(y) / 6378137)) - Math.PI / 2);
+    const lat = 2 * Math.atan(Math.exp((topp - (y + 0.5) * oppl) / 6378137)) - Math.PI / 2;
     const d = 2 * k * oppl * Math.cos(lat); // avstand i terrenget mellom målepunktene
     for (let x = k; x < bredde - k; x++) {
       // Horn-metoden: vektet gjennomsnitt over et 3 × 3-vindu med avstand k
       const a = z[(y - k) * bredde + x - k], b = z[(y - k) * bredde + x], c = z[(y - k) * bredde + x + k];
       const dd = z[y * bredde + x - k], f = z[y * bredde + x + k];
       const g = z[(y + k) * bredde + x - k], hh = z[(y + k) * bredde + x], i = z[(y + k) * bredde + x + k];
-      const dzdx = (c + 2 * f + i - (a + 2 * dd + g)) / (4 * d);
-      const dzdy = (g + 2 * hh + i - (a + 2 * b + c)) / (4 * d);
-      ut[(y - k) * (bredde - 2 * k) + x - k] = Math.hypot(dzdx, dzdy) * 100;
+      const j = (y - k) * (bredde - 2 * k) + x - k;
+      gx[j] = (c + 2 * f + i - (a + 2 * dd + g)) / (4 * d);
+      gy[j] = (g + 2 * hh + i - (a + 2 * b + c)) / (4 * d);
     }
   }
-  return ut;
+  return { gx, gy };
+}
+
+function helninger(z, bredde, hoyde, k, oppl, topp) {
+  const { gx, gy } = gradienter(z, bredde, hoyde, k, oppl, topp);
+  return gx.map((v, i) => Math.hypot(v, gy[i]) * 100);
 }
 
 /** Antall piksler mellom målepunktene, så målelengden blir ca. 10 m i terrenget */
@@ -121,16 +138,21 @@ function kantFor(oppl, lat) {
 // ---------- Kartlaget ----------
 const grid = createXYZ({ tileSize: FLIS, maxZoom: 16 });
 
-async function lastFlis(flis) {
-  const [z, x, y] = flis.getTileCoord();
-  const [minX, minY, maxX, maxY] = grid.getTileCoordExtent([z, x, y]);
+/** Høyder for en flis med kant rundt, og det som trengs for å regne helning */
+async function flisdata(flis) {
+  const [minX, minY, maxX, maxY] = grid.getTileCoordExtent(flis.getTileCoord());
   const oppl = (maxX - minX) / FLIS;
-  const lat = (2 * Math.atan(Math.exp((minY + maxY) / 2 / 6378137)) - Math.PI / 2);
+  const lat = 2 * Math.atan(Math.exp((minY + maxY) / 2 / 6378137)) - Math.PI / 2;
   const k = kantFor(oppl, lat);
   const n = FLIS + 2 * k;
+  const hoyder = await hentHoyder([minX - k * oppl, minY - k * oppl, maxX + k * oppl, maxY + k * oppl], n, n);
+  return { hoyder, n, k, oppl, topp: maxY + k * oppl };
+}
+
+async function lastFlis(flis) {
   try {
-    const hoyder = await hentHoyder([minX - k * oppl, minY - k * oppl, maxX + k * oppl, maxY + k * oppl], n, n);
-    const prosent = helninger(hoyder, n, n, k, oppl, maxY + k * oppl);
+    const { hoyder, n, k, oppl, topp } = await flisdata(flis);
+    const prosent = helninger(hoyder, n, n, k, oppl, topp);
     const lerret = document.createElement('canvas');
     lerret.width = lerret.height = FLIS;
     const ctx = lerret.getContext('2d');
@@ -164,6 +186,96 @@ export function lagHelningslag(a) {
   });
 }
 
+// ---------- Helningspiler (fallretning) ----------
+const PIL_CELLER = 6; // piler per flisbredde (ca. 43 px mellom dem)
+const PIL_AVSTAND = FLIS / PIL_CELLER;
+const PIL_MIN = 5; // % – flatere enn dette får ingen pil
+
+async function lastPilflis(flis) {
+  try {
+    const { hoyder, n, k, oppl, topp } = await flisdata(flis);
+    const { gx, gy } = gradienter(hoyder, n, n, k, oppl, topp);
+    const r = Math.min(2, Math.ceil(devicePixelRatio || 1));
+    const lerret = document.createElement('canvas');
+    lerret.width = lerret.height = FLIS * r;
+    const ctx = lerret.getContext('2d');
+    ctx.scale(r, r);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const celler = PIL_CELLER;
+    for (let cy = 0; cy < celler; cy++)
+      for (let cx = 0; cx < celler; cx++) {
+        // Snittet av stigningen i ruta gir den generelle retningen på skråningen
+        let sx = 0, sy = 0, antall = 0;
+        const x0 = Math.round(cx * PIL_AVSTAND), y0 = Math.round(cy * PIL_AVSTAND);
+        for (let y = y0; y < Math.min(FLIS, y0 + PIL_AVSTAND); y += 2)
+          for (let x = x0; x < Math.min(FLIS, x0 + PIL_AVSTAND); x += 2) {
+            const v = gx[y * FLIS + x];
+            if (Number.isNaN(v)) continue;
+            sx += v;
+            sy += gy[y * FLIS + x];
+            antall++;
+          }
+        if (antall < 10) continue;
+        sx /= antall;
+        sy /= antall;
+        const prosent = Math.hypot(sx, sy) * 100;
+        if (prosent < PIL_MIN) continue;
+        // Pila peker nedover: motsatt av stigningen. Lengre pil = brattere.
+        const lengde = PIL_AVSTAND * (0.35 + 0.45 * Math.min(1, prosent / 50));
+        const ux = -sx / Math.hypot(sx, sy), uy = -sy / Math.hypot(sx, sy);
+        const mx = x0 + PIL_AVSTAND / 2, my = y0 + PIL_AVSTAND / 2;
+        tegnPil(ctx, mx - (ux * lengde) / 2, my - (uy * lengde) / 2, mx + (ux * lengde) / 2, my + (uy * lengde) / 2, klasseFor(prosent));
+      }
+    flis.setImage(lerret);
+  } catch (e) {
+    console.warn('Pilflis feilet', e);
+    flis.setState(TileState.ERROR);
+  }
+}
+
+function tegnPil(ctx, x1, y1, x2, y2, klasse) {
+  const v = Math.atan2(y2 - y1, x2 - x1);
+  const hode = 6;
+  const sti = () => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.moveTo(x2 - hode * Math.cos(v - 0.5), y2 - hode * Math.sin(v - 0.5));
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x2 - hode * Math.cos(v + 0.5), y2 - hode * Math.sin(v + 0.5));
+  };
+  sti();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+  sti();
+  ctx.strokeStyle = klasse.klasse >= 4 ? '#7a0019' : '#1d1d1f';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+export function lagPillag(a) {
+  return new TileLayer({
+    opacity: a.opasitet ?? 0.9,
+    visible: a.synlig !== false,
+    minZoom: MIN_ZOOM - 0.5,
+    source: new TileImage({
+      tileGrid: grid,
+      projection: 'EPSG:3857',
+      attributions: KILDE,
+      transition: 0,
+      tilePixelRatio: Math.min(2, Math.ceil(devicePixelRatio || 1)),
+      tileUrlFunction: (c) => 'piler/' + c.join('/'),
+      tileLoadFunction: lastPilflis,
+    }),
+  });
+}
+
+/** Fallretningen (kompassretning nedover skråningen) i grader, fra stigning mot øst/sør */
+const fallretning = (gx, gy) => ((Math.atan2(-gx, gy) * 180) / Math.PI + 360) % 360;
+const RETNINGER = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'];
+export const retningsnavn = (grader) => RETNINGER[Math.round(grader / 45) % 8];
+
 /** Helningen i et punkt (EPSG:3857), målt over 10 m, eller null */
 export async function helningIPunkt(koord) {
   const [, lat] = toLonLat(koord);
@@ -175,6 +287,33 @@ export async function helningIPunkt(koord) {
   const hoyder = await hentHoyder([x - halv, y - halv, x + halv, y + halv], n, n);
   const p = helninger(hoyder, n, n, k, oppl, y + halv)[0];
   return Number.isNaN(p) ? null : p;
+}
+
+/** Helning (%) og fallretning (grader fra nord) i et punkt, eller null */
+export async function helningOgRetning(koord) {
+  const [, lat] = toLonLat(koord);
+  const oppl = 1 / Math.cos((lat * Math.PI) / 180);
+  const k = kantFor(oppl, (lat * Math.PI) / 180);
+  const n = 2 * k + 1;
+  const [x, y] = koord;
+  const halv = (n / 2) * oppl;
+  const { gx, gy } = gradienter(await hentHoyder([x - halv, y - halv, x + halv, y + halv], n, n), n, n, k, oppl, y + halv);
+  if (Number.isNaN(gx[0])) return null;
+  return { prosent: Math.hypot(gx[0], gy[0]) * 100, retning: fallretning(gx[0], gy[0]) };
+}
+
+/** Tegnforklaring for pilene */
+export function pilforklaring() {
+  const pil = (x, y, l, farge) =>
+    `<g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${x} ${y}h${l}m-6 -4l6 4l-6 4" stroke="#fff" stroke-width="4.5"/><path d="M${x} ${y}h${l}m-6 -4l6 4l-6 4" stroke="${farge}" stroke-width="2"/></g>`;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="92" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="13">` +
+    `<rect width="300" height="92" fill="#fff"/>` +
+    pil(4, 16, 18, '#1d1d1f') + `<text x="50" y="20" fill="#222">Pila peker nedover skråningen</text>` +
+    pil(4, 44, 34, '#1d1d1f') + `<text x="50" y="48" fill="#222">Lengre pil = brattere</text>` +
+    pil(4, 72, 34, '#7a0019') + `<text x="50" y="76" fill="#222">Mørk rød: over 33 % (klasse 4–5)</text>` +
+    `</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 /** Tegnforklaring som SVG (data-URL) */

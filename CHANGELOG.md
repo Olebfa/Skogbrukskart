@@ -7,6 +7,22 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.10.0] – 2026-12-15
+Helningspiler.
+
+### Lagt til
+- Kartlaget «Helningspiler (hvilken vei det heller)» under Kartlag → Skog, som eget
+  lag ved siden av helningskartet. Pilene peker nedover skråningen.
+  - Hver pil viser den generelle retningen i et lite område. Lengre pil betyr
+    brattere, og mørk rød pil betyr over 33 % (klasse 4–5).
+  - Flatere enn 5 % gir ingen pil.
+  - Bruker de samme høydedataene som helningskartet, så begge lagene kan være på
+    uten at dataene hentes to ganger.
+
+### Endret
+- Punktinfo for helningslagene viser også hvilken vei terrenget heller
+  (for eksempel «Heller ned mot nordøst (46°)»).
+
 ## [0.9.0] – 2026-12-15
 Helningskart.
 
@@ -258,7 +274,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.9.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.6.1...v0.7.0

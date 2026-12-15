@@ -15,7 +15,7 @@ import { $, el, tilstand, lagre, modus, formaterKoordinat, melding, UTM_SONER, u
 import { map, view } from './kart.js';
 import { olLagFor } from './kartlag.js';
 import { capsData } from './wms.js';
-import { HELNING_URL, helningIPunkt, klasseFor } from './helning.js';
+import { HELNING_URL, helningOgRetning, klasseFor, retningsnavn } from './helning.js';
 import { visPanel, vedLukking, lukkPanel } from './panel.js';
 import { ikon } from './ikoner.js';
 
@@ -262,7 +262,7 @@ async function hentHoyde({ lat, lon }) {
 const FORMATER = ['application/geo+json', 'application/json', 'application/vnd.ogc.gml', 'application/vnd.ogc.gml/3.1.1', 'text/xml', 'text/plain', 'text/html'];
 
 async function hentInfo(a, koord) {
-  if (a.url === HELNING_URL) return hentHelning(koord);
+  if (a.url === HELNING_URL) return hentHelning(koord, a.lag);
   const caps = capsData[a.url];
   const laginfo = caps?.lag.find((l) => l.lag === a.lag);
   if (laginfo && !laginfo.sporbar) return { melding: 'Dette laget gir ikke informasjon om punkter.' };
@@ -285,10 +285,13 @@ async function hentInfo(a, koord) {
   }
 }
 
-async function hentHelning(koord) {
+async function hentHelning(koord, lag) {
   try {
-    const p = await helningIPunkt(koord);
-    if (p == null) return { melding: 'Ingen høydedata i dette punktet.' };
+    const svar = await helningOgRetning(koord);
+    if (svar == null) return { melding: 'Ingen høydedata i dette punktet.' };
+    const p = svar.prosent;
+    const retning = p < 2 ? 'Flatt, ingen tydelig fallretning.' : `Heller ned mot ${retningsnavn(svar.retning)} (${Math.round(svar.retning)}°).`;
+    if (lag === 'fallretning') return { elementer: [el('div', {}, retning, el('span', { class: 'dempet' }, ` Helning ${Math.round(p)} %.`))] };
     const k = klasseFor(p);
     const grader = (Math.atan(p / 100) * 180) / Math.PI;
     return {
@@ -301,6 +304,7 @@ async function hentHelning(koord) {
           el('span', { class: 'dempet' }, `(${Math.round(grader)}°) · klasse ${k.klasse}, ${k.navn.toLowerCase()}`),
         ),
         el('div', {}, k.tekst),
+        el('div', {}, retning),
         el('div', { class: 'dempet' }, 'Målt over 10 m i terrenget. Bæreevne, stein og ujevnheter avgjør også om det er kjørbart.'),
       ],
     };

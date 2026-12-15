@@ -97,7 +97,10 @@ export const TJENESTER = [
     url: 'beregnet:helning',
     kilde: 'Helning beregnet fra terrengmodell © Kartverket',
     beregnet: true,
-    forslag: [{ lag: 'helning', navn: 'Helning (terrengklasser for kjøring)' }],
+    forslag: [
+      { lag: 'helning', navn: 'Helning (terrengklasser for kjøring)' },
+      { lag: 'fallretning', navn: 'Helningspiler (hvilken vei det heller)' },
+    ],
   },
   {
     id: 'sr16',
