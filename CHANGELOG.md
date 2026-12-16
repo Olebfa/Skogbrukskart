@@ -7,6 +7,15 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.11.1] – 2026-12-16
+
+### Endret
+- Importen av GPX-filer er lettere å finne og bruke: eget valg «Importer GPX-fil»
+  i verktøymenyen, og en veiledning steg for steg (lagre som GPX i den andre appen,
+  velg filen, eventuelt bilder) med en tydelig «Velg GPX-fil»-knapp.
+- Veiledningen vises også i GPS-spor når det ikke finnes spor ennå, og lukkes
+  av seg selv etter en vellykket import.
+
 ## [0.11.0] – 2026-12-16
 
 ### Lagt til
@@ -319,7 +328,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.0...v0.10.1

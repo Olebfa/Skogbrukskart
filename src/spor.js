@@ -18,7 +18,7 @@ import { Style, Stroke, Fill, Circle as CircleStyle, Text } from 'ol/style.js';
 
 import { $, el, fyll, melding, formaterLengde, formaterKoordinat } from './felles.js';
 import { map, view } from './kart.js';
-import { visPanel, vedApning, apentPanel } from './panel.js';
+import { visPanel, vedApning, vedLukking, apentPanel, lukkVerktoymeny } from './panel.js';
 import { startPosisjon } from './posisjon.js';
 import { visProfil } from './profil.js';
 import { ikon } from './ikoner.js';
@@ -332,6 +332,63 @@ const filvelger = el('input', {
 document.body.append(filvelger);
 export const velgGpxFil = () => filvelger.click();
 
+// Veiledningen for import vises øverst i GPS-spor til den lukkes
+let visImport = false;
+export function visImportveiledning() {
+  visImport = true;
+  if (apentPanel() === 'sporpanel') renderPanel();
+  else visPanel('sporpanel', { veksle: false });
+  $('#sporpanel .importkort')?.scrollIntoView({ block: 'nearest' });
+}
+vedLukking('sporpanel', () => (visImport = false));
+$('#knapp-gpx')?.addEventListener('click', () => {
+  lukkVerktoymeny();
+  visImportveiledning();
+});
+
+const pc = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+function importkort() {
+  return el(
+    'div',
+    { class: 'importkort' },
+    el(
+      'div',
+      { class: 'importkort-topp' },
+      el('h3', {}, 'Hent inn spor fra en annen app'),
+      el('button', { class: 'ikonknapp', 'aria-label': 'Lukk veiledningen', onclick: () => ((visImport = false), renderPanel()) }, ikon('kryss')),
+    ),
+    el(
+      'ol',
+      { class: 'importsteg' },
+      el(
+        'li',
+        {},
+        el('strong', {}, 'Lagre sporet som GPX-fil. '),
+        'I appen sporet ligger i (f.eks. Topo GPS): åpne sporet, trykk ',
+        el('em', {}, 'Del'),
+        ' eller ',
+        el('em', {}, 'Eksporter'),
+        ', velg GPX og ',
+        el('em', {}, 'Arkiver i Filer'),
+        '.',
+      ),
+      el(
+        'li',
+        {},
+        el('strong', {}, 'Trykk «Velg GPX-fil» og finn filen. '),
+        pc() ? 'Du kan også dra filene rett inn på kartet.' : 'Spør telefonen hva du vil gjøre, velg «Velg fil» (eller «Bla gjennom»).',
+      ),
+      el(
+        'li',
+        {},
+        el('strong', {}, 'Bilder (valgfritt). '),
+        'Har veipunktene bilder, velg bildefilene samtidig med GPX-filen, eller velg en ZIP-fil med både GPX og bilder.',
+      ),
+    ),
+    el('div', { class: 'knapperad' }, el('button', { class: 'hovedknapp', onclick: velgGpxFil }, 'Velg GPX-fil')),
+  );
+}
+
 const erGpx = (navn) => /\.gpx$/i.test(navn);
 const erZip = (navn) => /\.zip$/i.test(navn);
 const erBilde = (navn, type = '') => type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(navn);
@@ -418,6 +475,7 @@ export async function importer(filer) {
     }
   }
   for (const s of nye) await lager.lagre(lager.SPOR, s);
+  if (nye.length) visImport = false;
   lagrede = [...nye, ...lagrede].sort((a, b) => b.start - a.start);
   tegn();
 
@@ -612,7 +670,7 @@ function renderPanel() {
         'div',
         { class: 'knapperad' },
         el('button', { class: 'hovedknapp', onclick: startSporing }, 'Start sporing'),
-        el('button', { class: 'sekundaerknapp', onclick: velgGpxFil }, 'Importer GPX'),
+        el('button', { class: 'sekundaerknapp', onclick: visImportveiledning }, 'Importer GPX-fil'),
       ),
       'wakeLock' in navigator
         ? el(
@@ -625,11 +683,14 @@ function renderPanel() {
     );
   }
 
+  // Veiledningen øverst når den er bedt om, og under sporingsknappene når det ikke finnes spor ennå
+  if (!opptak && visImport) deler.unshift(importkort());
+  else if (!opptak && !lagrede.length) deler.push(importkort());
   const egne = lagrede.filter((s) => !s.delt);
   const delte = lagrede.filter((s) => s.delt);
   deler.push(el('h3', {}, 'Mine spor'));
   if (!egne.length)
-    deler.push(el('p', { class: 'liten dempet' }, 'Ingen lagrede spor ennå. Start en sporing, eller importer en GPX-fil fra en annen app (f.eks. Topo GPS).'));
+    deler.push(el('p', { class: 'liten dempet' }, 'Ingen lagrede spor ennå. Start en sporing, eller hent inn en GPX-fil som beskrevet over.'));
   else deler.push(el('ul', { class: 'tegneliste' }, egne.map(sporRad)));
 
   deler.push(el('h3', {}, 'Delt med alle'));

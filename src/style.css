@@ -540,3 +540,11 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
 .navnefelt.objektnavn { width: 100%; font-weight: 600; }
 .bildeminiatyr.stort { width: 100%; max-width: 320px; height: 200px; }
 @media (prefers-color-scheme: dark) { .deltmerke { color: #90caf9; background: rgba(144, 202, 249, 0.16); } }
+
+/* Veiledning for import av GPX */
+.importkort { background: var(--flate); border-radius: 14px; padding: 12px 14px 14px; margin: 0 0 14px; }
+.importkort-topp { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.importkort h3 { margin: 0; text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--tekst); }
+.importsteg { margin: 8px 0 12px; padding-left: 22px; font-size: 14px; line-height: 1.45; }
+.importsteg li { margin: 6px 0; }
+.importkort .knapperad { margin: 0; }

@@ -49,8 +49,10 @@ går ut, lager administratoren en ny invitasjon. Er en enhet allerede innlogget,
 legge inn den nye nøkkelen under «Endre tilgang».
 
 ## Importere GPX
-GPS-spor → «Importer GPX», og velg én eller flere `.gpx`-filer (på PC kan de også
-dras inn på kartet). Lenker et veipunkt til et bilde (som i Topo GPS), velg bildene
+Verktøy → «Importer GPX-fil» (eller «Importer GPX-fil» i GPS-spor). Appen viser
+en kort veiledning; trykk «Velg GPX-fil» og velg én eller flere `.gpx`-filer (på PC
+kan de også dras inn på kartet). Lagre sporet som GPX i den andre appen først, f.eks.
+i Topo GPS: Del → GPX → Arkiver i Filer. Lenker et veipunkt til et bilde (som i Topo GPS), velg bildene
 sammen med GPX-filen, eller velg en ZIP-fil med både GPX og bilder. Trykk på sporet
 i kartet for å endre navn og farge, se høydeprofil eller dele det med alle.
 
