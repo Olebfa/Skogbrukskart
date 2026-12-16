@@ -4,7 +4,7 @@ import VectorSource from 'ol/source/Vector.js';
 import Feature from 'ol/Feature.js';
 import Point from 'ol/geom/Point.js';
 import WMSGetFeatureInfo from 'ol/format/WMSGetFeatureInfo.js';
-import { Style, Icon, Stroke } from 'ol/style.js';
+import { Style, Icon, Stroke, Circle as CircleStyle } from 'ol/style.js';
 import MultiLineString from 'ol/geom/MultiLineString.js';
 import { finnKlikkbart } from './klikkbare.js';
 
@@ -61,7 +61,10 @@ map.addLayer(
   new VectorLayer({
     source: uthevKilde,
     zIndex: 290,
-    style: new Style({ stroke: new Stroke({ color: 'rgba(0,122,255,0.55)', width: 10 }) }),
+    style: new Style({
+      stroke: new Stroke({ color: 'rgba(0,122,255,0.55)', width: 10 }),
+      image: new CircleStyle({ radius: 13, stroke: new Stroke({ color: 'rgba(0,122,255,0.6)', width: 5 }) }),
+    }),
   }),
 );
 

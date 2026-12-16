@@ -13,9 +13,13 @@ import LineString from 'ol/geom/LineString.js';
 export const klikkbare = [];
 export const leggTilKlikkbart = (def) => klikkbare.push(def);
 
-/** Avstand fra koord til streken i geometrien (for flater: til kanten, ikke innsiden) */
+/** Avstand fra koord til streken i geometrien (for flater: til kanten, ikke innsiden; for punkter: til punktet) */
 function avstandTilStrek(geom, koord) {
   const type = geom.getType();
+  if (type === 'Point') {
+    const [x, y] = geom.getCoordinates();
+    return Math.hypot(x - koord[0], y - koord[1]);
+  }
   let linjer;
   if (type === 'Polygon') linjer = geom.getCoordinates();
   else if (type === 'MultiPolygon') linjer = geom.getCoordinates().flat();
@@ -42,7 +46,9 @@ export function finnKlikkbart(koord, toleranse) {
       const [x0, y0, x1, y1] = g.getExtent();
       if (koord[0] < x0 - toleranse || koord[0] > x1 + toleranse || koord[1] < y0 - toleranse || koord[1] > y1 + toleranse) continue;
       const d = avstandTilStrek(g, koord);
-      if (d <= toleranse && (!best || d < best.d)) best = { d, feature: f, def };
+      // Punkter (veipunkter) får forrang foran linjer de ligger på
+      const vekt = g.getType() === 'Point' ? d - toleranse : d;
+      if (d <= toleranse && (!best || vekt < best.vekt)) best = { d, vekt, feature: f, def };
     }
   }
   return best;

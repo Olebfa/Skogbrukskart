@@ -7,6 +7,29 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.11.0] – 2026-12-16
+
+### Lagt til
+- Import av GPX-filer fra andre apper (Topo GPS, Garmin, Strava, Norgeskart m.fl.)
+  under GPS-spor → «Importer GPX». Spor og ruter blir linjer, og veipunkter vises
+  som punkter med navn. Flere filer kan velges på en gang, og på PC kan filene
+  dras inn på kartet.
+- Bilder til veipunkter: velg bildene sammen med GPX-filen, eller velg en ZIP-fil
+  med GPX og bilder (også komprimerte ZIP-filer). Trykk på et veipunkt for navn,
+  tid, høyde, koordinater og bilde.
+- Importerte spor kan behandles som egne spor: gi nytt navn, velg farge, se
+  høydeprofil, skjul, eksporter som GPX (med veipunktene) og slett. Enkeltveipunkter
+  kan slettes.
+- «Del med alle»: et spor kan deles med alle brukere av lagringen i skyen. Delte
+  spor og bildene deres ligger i en felles mappe i lagringsrepoet, og vises under
+  «Delt med alle» hos alle som er logget inn. Endringer og sletting gjelder for
+  alle, mens det å skjule et delt spor bare gjelder egen enhet.
+- Samme fil importeres ikke to ganger.
+
+### Endret
+- GPS-spor-panelet er delt i «Mine spor» og «Delt med alle», med fargeprikk for
+  hvert spor.
+
 ## [0.10.2] – 2026-12-15
 
 ### Rettet
@@ -296,7 +319,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.2...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.9.0...v0.10.0

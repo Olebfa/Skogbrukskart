@@ -1,5 +1,7 @@
 // Lagring i skyen: synkroniserer tegninger, lagrede eiendommer, GPS-spor,
 // observasjoner og bilder med et privat GitHub-repo, i én mappe per brukernavn.
+// Spor som er delt med alle, ligger i en felles mappe (felles/) som alle brukere
+// synkroniserer.
 //
 // Tilgangen er en GitHub-nøkkel (fine-grained token) som bare gjelder lagringsrepoet.
 // Nøkkelen krypteres med et felles passord (PBKDF2 + AES-GCM) og deles som en
@@ -164,6 +166,10 @@ const lagBlob = async (token, bytes) => (await gh(token, '/git/blobs', { metode:
 
 // ---------- Lokale data ----------
 const SAMLINGER = ['tegninger', 'eiendommer', 'spor', 'observasjoner'];
+const FELLES = 'felles'; // mappe og nøkkel for spor som er delt med alle
+const sporNokkel = (s) => s.id;
+/** Delte spor uten det som bare gjelder denne enheten (skjult i kartet) */
+const fellesSpor = ({ skjult, ...s }) => s;
 const NOKKEL = { tegninger: (f) => String(f.id), eiendommer: (e) => e.tittel, spor: (s) => s.id, observasjoner: (o) => o.id };
 
 async function lesLokalt() {
@@ -174,11 +180,14 @@ async function lesLokalt() {
     localStorage.setItem(TEGNINGER, JSON.stringify(t));
     lastTegningerPaaNytt();
   }
+  const ferdige = (await lager.alle(lager.SPOR)).filter((s) => s.status === 'ferdig');
   return {
     tegninger: t.features,
     eiendommer: [...tilstand.eiendommer],
-    spor: (await lager.alle(lager.SPOR)).filter((s) => s.status === 'ferdig'),
+    spor: ferdige.filter((s) => !s.delt),
     observasjoner: await lager.alle(lager.OBS),
+    [FELLES]: ferdige.filter((s) => s.delt).map(fellesSpor),
+    skjultHer: new Set(ferdige.filter((s) => s.delt && s.skjult).map((s) => s.id)),
   };
 }
 
@@ -223,7 +232,11 @@ async function brukLokalt(lokal, flettet) {
     if (!endret.includes(navn)) continue;
     const gamle = new Map(lokal[navn].map((o) => [o.id, sjekksum(o)]));
     const nye = new Set(flettet[navn].map((o) => o.id));
-    for (const o of flettet[navn]) if (gamle.get(o.id) !== sjekksum(o)) await lager.lagre(butikk, o, { stille: true });
+    for (const o of flettet[navn]) {
+      if (gamle.get(o.id) === sjekksum(o)) continue;
+      // Om et delt spor er skjult, gjelder bare denne enheten
+      await lager.lagre(butikk, o.delt && lokal.skjultHer?.has(o.id) ? { ...o, skjult: true } : o, { stille: true });
+    }
     for (const id of gamle.keys()) if (!nye.has(id)) await lager.slett(butikk, id, { stille: true });
   }
   if (endret.includes('spor')) await lastSporPaaNytt();
@@ -283,7 +296,8 @@ async function kjorSynk(forsok = 0) {
   let forelder = null;
   let treSha = null;
   let dataSha = null;
-  const fjernBilder = new Map(); // filnavn → sha
+  let fellesSha = null;
+  const fjernBilder = new Map(); // sti i repoet (mappe/bilder/fil.jpg) → sha
   try {
     forelder = (await gh(token, `/git/ref/heads/${GREN}`)).object.sha;
   } catch (e) {
@@ -294,46 +308,64 @@ async function kjorSynk(forsok = 0) {
     const tre = await gh(token, `/git/trees/${treSha}?recursive=1`);
     if (tre.truncated) throw new Error('lagringsrepoet har for mange filer');
     for (const e of tre.tree) {
-      if (e.type !== 'blob' || !e.path.startsWith(`${mappe}/`)) continue;
-      const rel = e.path.slice(mappe.length + 1);
-      if (rel === 'data.json') dataSha = e.sha;
-      else if (rel.startsWith('bilder/')) fjernBilder.set(rel.slice(7), e.sha);
+      if (e.type !== 'blob') continue;
+      if (e.path === `${mappe}/data.json`) dataSha = e.sha;
+      else if (e.path === `${FELLES}/data.json`) fellesSha = e.sha;
+      else if (e.path.startsWith(`${mappe}/bilder/`) || e.path.startsWith(`${FELLES}/bilder/`)) fjernBilder.set(e.path, e.sha);
     }
   }
   const fjernData = dataSha ? JSON.parse(bytesTilTekst(await hentBlob(token, dataSha))) : {};
   const fjern = Object.fromEntries(SAMLINGER.map((n) => [n, fjernData[n] || []]));
+  const fjernFelles = fellesSha ? JSON.parse(bytesTilTekst(await hentBlob(token, fellesSha))).spor || [] : [];
 
   // 2. Flett med det som ligger her
   const lokal = await lesLokalt();
   const base = JSON.parse(localStorage.getItem(BASE + bruker) || '{}');
   const flettet = Object.fromEntries(SAMLINGER.map((n) => [n, flett(lokal[n], fjern[n], base[n] || {}, NOKKEL[n])]));
+  flettet[FELLES] = flett(lokal[FELLES], fjernFelles, base[FELLES] || {}, sporNokkel).map((o) => ({ ...o, delt: true }));
+  // Er et spor delt et annet sted, gjelder den delte utgaven
+  const fellesIder = new Set(flettet[FELLES].map((o) => o.id));
+  flettet.spor = flettet.spor.filter((o) => !fellesIder.has(o.id));
 
-  // 3. Bilder: last opp de som mangler i repoet, hent de som mangler her, fjern de som ikke brukes
-  const iBruk = new Map(); // bilde-id → obs-id
-  for (const o of flettet.observasjoner) for (const b of o.bilder || []) iBruk.set(b, o.id);
+  // 3. Bilder: last opp de som mangler i repoet, hent de som mangler her, fjern de som ikke brukes.
+  //    Bilder til observasjoner og egne spor ligger i brukerens mappe, bilder til delte spor i felles/.
+  const iBruk = new Map(); // bilde-id → { mappe, eier: { obsId } | { sporId } }
+  for (const o of flettet.observasjoner) for (const b of o.bilder || []) iBruk.set(b, { mappe, eier: { obsId: o.id } });
+  for (const [liste, m] of [
+    [flettet.spor, mappe],
+    [flettet[FELLES], FELLES],
+  ])
+    for (const s of liste) for (const v of s.veipunkter || []) if (v.bilde) iBruk.set(v.bilde, { mappe: m, eier: { sporId: s.id } });
+  const sti = (bid, m, mini = false) => `${m}/bilder/${bid}${mini ? '.mini' : ''}.jpg`;
   const lokaleBilder = new Set(await lager.nokler(lager.BILDER));
   const endringer = [];
   let opplastet = 0;
-  for (const [bid] of iBruk) {
-    if (!lokaleBilder.has(bid) || fjernBilder.has(`${bid}.jpg`)) continue;
+  for (const [bid, { mappe: m }] of iBruk) {
+    if (!lokaleBilder.has(bid) || fjernBilder.has(sti(bid, m))) continue;
     const b = await lager.hent(lager.BILDER, bid);
-    for (const [navn, blob] of [
-      [`${bid}.jpg`, b.full],
-      [`${bid}.mini.jpg`, b.mini],
+    for (const [path, blob] of [
+      [sti(bid, m), b.full],
+      [sti(bid, m, true), b.mini],
     ]) {
       if (!blob) continue;
-      endringer.push({ path: `${mappe}/bilder/${navn}`, mode: '100644', type: 'blob', sha: await lagBlob(token, new Uint8Array(await blob.arrayBuffer())) });
+      endringer.push({ path, mode: '100644', type: 'blob', sha: await lagBlob(token, new Uint8Array(await blob.arrayBuffer())) });
     }
     opplastet++;
   }
-  for (const [navn] of fjernBilder) {
-    const bid = navn.replace(/(\.mini)?\.jpg$/, '');
-    if (!iBruk.has(bid)) endringer.push({ path: `${mappe}/bilder/${navn}`, mode: '100644', type: 'blob', sha: null });
+  for (const [path] of fjernBilder) {
+    const i = path.lastIndexOf('/bilder/');
+    const m = path.slice(0, i);
+    const bid = path.slice(i + 8).replace(/(\.mini)?\.jpg$/, '');
+    if (iBruk.get(bid)?.mappe !== m) endringer.push({ path, mode: '100644', type: 'blob', sha: null });
   }
   const nyttInnhold = !SAMLINGER.every((n) => likeSamlinger(fjern[n], flettet[n], NOKKEL[n]));
   if (nyttInnhold || (!dataSha && SAMLINGER.some((n) => flettet[n].length))) {
-    const data = { app: 'Skogbrukskart', versjon: 1, bruker, oppdatert: new Date().toISOString(), ...flettet };
+    const data = { app: 'Skogbrukskart', versjon: 1, bruker, oppdatert: new Date().toISOString(), ...Object.fromEntries(SAMLINGER.map((n) => [n, flettet[n]])) };
     endringer.push({ path: `${mappe}/data.json`, mode: '100644', type: 'blob', content: JSON.stringify(data, null, 1) });
+  }
+  if (!likeSamlinger(fjernFelles, flettet[FELLES], sporNokkel) && (fellesSha || flettet[FELLES].length)) {
+    const data = { app: 'Skogbrukskart', versjon: 1, type: 'felles', oppdatert: new Date().toISOString(), oppdatertAv: bruker, spor: flettet[FELLES] };
+    endringer.push({ path: `${FELLES}/data.json`, mode: '100644', type: 'blob', content: JSON.stringify(data) });
   }
 
   // 4. Lagre i repoet som én commit
@@ -355,22 +387,35 @@ async function kjorSynk(forsok = 0) {
 
   // 5. Hent bilder som mangler her, og rydd bort bilder som ikke brukes lenger
   let hentet = 0;
-  for (const [bid, obsId] of iBruk) {
-    if (lokaleBilder.has(bid) || !fjernBilder.has(`${bid}.jpg`)) continue;
-    const full = new Blob([await hentBlob(token, fjernBilder.get(`${bid}.jpg`))], { type: 'image/jpeg' });
-    const mini = fjernBilder.has(`${bid}.mini.jpg`) ? new Blob([await hentBlob(token, fjernBilder.get(`${bid}.mini.jpg`))], { type: 'image/jpeg' }) : full;
-    await lager.lagre(lager.BILDER, { id: bid, obsId, full, mini }, { stille: true });
+  for (const [bid, { mappe: m, eier }] of iBruk) {
+    if (lokaleBilder.has(bid)) continue;
+    // Et spor som nettopp er delt eller gjort privat, kan ha bildene i den andre mappen
+    const fra = [m, m === FELLES ? mappe : FELLES].find((x) => fjernBilder.has(sti(bid, x)));
+    if (!fra) continue;
+    const full = new Blob([await hentBlob(token, fjernBilder.get(sti(bid, fra)))], { type: 'image/jpeg' });
+    const mini = fjernBilder.has(sti(bid, fra, true)) ? new Blob([await hentBlob(token, fjernBilder.get(sti(bid, fra, true)))], { type: 'image/jpeg' }) : full;
+    await lager.lagre(lager.BILDER, { id: bid, ...eier, full, mini }, { stille: true });
     hentet++;
   }
-  // Bare bilder som hørte til observasjoner som er slettet eller endret et annet sted
-  const flettetObs = new Map(flettet.observasjoner.map((o) => [o.id, o]));
-  for (const o of lokal.observasjoner)
-    for (const bid of o.bilder || []) if (!iBruk.has(bid) && !(flettetObs.get(o.id)?.bilder || []).includes(bid)) await lager.slett(lager.BILDER, bid, { stille: true });
+  // Bare bilder som hørte til observasjoner eller spor som er slettet eller endret et annet sted
+  for (const o of lokal.observasjoner) for (const bid of o.bilder || []) if (!iBruk.has(bid)) await lager.slett(lager.BILDER, bid, { stille: true });
+  for (const s of [...lokal.spor, ...lokal[FELLES]]) for (const v of s.veipunkter || []) if (v.bilde && !iBruk.has(v.bilde)) await lager.slett(lager.BILDER, v.bilde, { stille: true });
 
-  // 6. Oppdater det som ligger her, og husk utgangspunktet til neste gang
-  const endretHer = await brukLokalt(lokal, flettet);
+  // 6. Oppdater det som ligger her, og husk utgangspunktet til neste gang.
+  //    Egne og delte spor ligger sammen på enheten, så de oppdateres samlet.
+  const endretHer = await brukLokalt(
+    { ...lokal, spor: [...lokal.spor, ...lokal[FELLES]] },
+    { ...flettet, spor: [...flettet.spor, ...flettet[FELLES]] },
+  );
   if (endretHer.includes('observasjoner') || hentet) await lastObsPaaNytt();
-  localStorage.setItem(BASE + bruker, JSON.stringify(Object.fromEntries(SAMLINGER.map((n) => [n, sjekksummer(flettet[n], NOKKEL[n])]))));
+  if (hentet && !endretHer.includes('spor')) await lastSporPaaNytt();
+  localStorage.setItem(
+    BASE + bruker,
+    JSON.stringify({
+      ...Object.fromEntries(SAMLINGER.map((n) => [n, sjekksummer(flettet[n], NOKKEL[n])])),
+      [FELLES]: sjekksummer(flettet[FELLES].map(fellesSpor), sporNokkel),
+    }),
+  );
 
   const bilder = (n) => (n === 1 ? '1 bilde' : `${n} bilder`);
   const deler = [];
@@ -428,7 +473,7 @@ function render() {
       el(
         'p',
         { class: 'liten dempet' },
-        'Lagres i skyen: tegninger og målinger, lagrede eiendommer, GPS-spor, observasjoner og bilder. Logg inn med samme brukernavn på en annen enhet for å hente dem der.',
+        'Lagres i skyen: tegninger og målinger, lagrede eiendommer, GPS-spor, observasjoner og bilder. Logg inn med samme brukernavn på en annen enhet for å hente dem der. Spor du deler med alle, blir synlige for alle som er logget inn.',
       ),
       el(
         'div',

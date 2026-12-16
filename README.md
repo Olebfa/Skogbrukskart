@@ -20,6 +20,8 @@ Kilden) og Kartverket.
 - Målestokk i kartet
 - Avstand og retning til nærmeste eiendomsgrense, fra din posisjon eller et punkt i kartet
 - GPS-spor med pause, høydeprofil og GPX-eksport (appen må være åpen mens du sporer på iPhone)
+- Import av GPX-filer fra andre apper (spor, ruter og veipunkter med bilder), med farge, navn og høydeprofil
+- Deling av spor med alle brukere via lagringen i skyen
 - Observasjoner med kategori, notat og bilder, vist som markører i kartet
 - Eksport av observasjoner, bilder og spor som ZIP (GeoJSON, GPX og bilder), som også kan hentes inn igjen
 - Eiendomsoppslag på kommune/gnr/bnr/fnr: viser grensene, areal og lenke til Gårdskart.
@@ -29,7 +31,8 @@ Kilden) og Kartverket.
 
 ## Lagring i skyen
 Dataene lagres i det private repoet `Olebfa/Skogbrukskart-data`, i mappen
-`brukere/<brukernavn>/` (`data.json` og `bilder/`).
+`brukere/<brukernavn>/` (`data.json` og `bilder/`). Spor som er delt med alle,
+ligger i `felles/` (`data.json` og `bilder/`) og synkroniseres til alle brukere.
 
 Oppsett (én gang, av administratoren):
 1. Lag en nøkkel på GitHub: Settings → Developer settings → Personal access tokens →
@@ -44,6 +47,12 @@ Nøkkelen krypteres med passordet (PBKDF2 og AES-GCM) og står aldri i klartekst
 eller lenken. Alle med passordet kan i prinsippet lese hverandres data. Når nøkkelen
 går ut, lager administratoren en ny invitasjon. Er en enhet allerede innlogget, kan den
 legge inn den nye nøkkelen under «Endre tilgang».
+
+## Importere GPX
+GPS-spor → «Importer GPX», og velg én eller flere `.gpx`-filer (på PC kan de også
+dras inn på kartet). Lenker et veipunkt til et bilde (som i Topo GPS), velg bildene
+sammen med GPX-filen, eller velg en ZIP-fil med både GPX og bilder. Trykk på sporet
+i kartet for å endre navn og farge, se høydeprofil eller dele det med alle.
 
 ## Installere på iPhone
 1. Åpne `https://olebfa.github.io/Skogbrukskart/` i **Safari**.

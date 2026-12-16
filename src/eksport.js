@@ -28,13 +28,13 @@ const ele = (z) => (z != null && Number.isFinite(z) ? `<ele>${z.toFixed(1)}</ele
 
 /**
  * spor: [{ navn, segmenter: [[{ lon, lat, z, t }]] }] (eller punkter: [...])
- * punkter: [{ navn, beskrivelse, type, lon, lat, t }]
+ * punkter: [{ navn, beskrivelse, type, lon, lat, z, t }]
  */
 export function lagGpx({ spor = [], punkter = [] }) {
   const wpt = punkter
     .map(
       (p) =>
-        `  <wpt lat="${p.lat}" lon="${p.lon}">${tid(p.t)}<name>${xml(p.navn)}</name>` +
+        `  <wpt lat="${p.lat}" lon="${p.lon}">${ele(p.z)}${tid(p.t)}<name>${xml(p.navn)}</name>` +
         `${p.beskrivelse ? `<desc>${xml(p.beskrivelse)}</desc>` : ''}${p.type ? `<type>${xml(p.type)}</type>` : ''}</wpt>`,
     )
     .join('\n');
@@ -130,7 +130,14 @@ export async function lagZip(filer) {
   return new Blob([...deler, ...sentral, slutt], { type: 'application/zip' });
 }
 
-/** Leser en ZIP laget av lagZip (eller andre ukomprimerte ZIP-filer) → Map(navn → Uint8Array) */
+/** Pakker ut deflate-komprimerte data (ZIP-metode 8) */
+async function pakkUt(data) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Nettleseren kan ikke pakke ut komprimerte ZIP-filer');
+  const strom = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(strom).arrayBuffer());
+}
+
+/** Leser en ZIP-fil (ukomprimert eller deflate) → Map(navn → Uint8Array) */
 export async function lesZip(blob) {
   const buf = new Uint8Array(await blob.arrayBuffer());
   const dv = new DataView(buf.buffer);
@@ -143,15 +150,16 @@ export async function lesZip(blob) {
   const dec = new TextDecoder();
   for (let i = 0; i < antall; i++) {
     const metode = dv.getUint16(p + 10, true);
-    const str = dv.getUint32(p + 20, true);
+    const str = dv.getUint32(p + 20, true); // komprimert størrelse
     const nl = dv.getUint16(p + 28, true);
     const el = dv.getUint16(p + 30, true);
     const kl = dv.getUint16(p + 32, true);
     const lok = dv.getUint32(p + 42, true);
     const navn = dec.decode(buf.subarray(p + 46, p + 46 + nl));
-    if (metode !== 0) throw new Error(`«${navn}» er komprimert og kan ikke leses`);
+    if (metode !== 0 && metode !== 8) throw new Error(`«${navn}» er komprimert på en måte appen ikke kan lese`);
     const start = lok + 30 + dv.getUint16(lok + 26, true) + dv.getUint16(lok + 28, true);
-    ut.set(navn, buf.subarray(start, start + str));
+    const data = buf.subarray(start, start + str);
+    if (!navn.endsWith('/')) ut.set(navn, metode === 8 ? await pakkUt(data) : data);
     p += 46 + nl + el + kl;
   }
   return ut;

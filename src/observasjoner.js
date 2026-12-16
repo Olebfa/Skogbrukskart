@@ -16,6 +16,7 @@ import { sistePosisjon } from './posisjon.js';
 import * as lager from './lager.js';
 import { segmenter, lastSporPaaNytt } from './spor.js';
 import { lagGpx, lagZip, lesZip, delFil, filnavnDato } from './eksport.js';
+import { forberedBilde, urlFor, ryddUrler, visBildeStort } from './bilder.js';
 
 export const KATEGORIER = [
   { id: 'skade', navn: 'Skogskade', farge: '#e53935' },
@@ -97,47 +98,6 @@ function visOverPanel(koord, zoom) {
   view.animate({ center: [koord[0], koord[1] - (res * h) / 2], zoom: z, duration: 400 });
 }
 
-// ---------- Bilder ----------
-/** Skalerer ned og lagrer som JPEG. Returnerer { full, mini } som Blob. */
-async function forberedBilde(fil) {
-  const url = URL.createObjectURL(fil);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const lag = (maks, kvalitet) => {
-      const skala = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * skala);
-      c.height = Math.round(img.naturalHeight * skala);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      return new Promise((ok) => c.toBlob(ok, 'image/jpeg', kvalitet));
-    };
-    return { full: await lag(1600, 0.85), mini: await lag(320, 0.75) };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-const bildeUrler = new Map(); // blob → objectURL, ryddes når panelet lukkes
-function urlFor(blob) {
-  if (!bildeUrler.has(blob)) bildeUrler.set(blob, URL.createObjectURL(blob));
-  return bildeUrler.get(blob);
-}
-function ryddUrler() {
-  for (const u of bildeUrler.values()) URL.revokeObjectURL(u);
-  bildeUrler.clear();
-}
-
-function visBildeStort(blob) {
-  const lag = el(
-    'div',
-    { class: 'bildevisning', onclick: () => lag.remove(), role: 'dialog', 'aria-label': 'Bilde' },
-    el('img', { src: urlFor(blob), alt: '' }),
-    el('button', { class: 'lukk', 'aria-label': 'Lukk' }, '✕'),
-  );
-  document.body.append(lag);
-}
 
 // ---------- Ny / rediger ----------
 function nyttUtkast(koord, noyaktighet = null) {

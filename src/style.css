@@ -530,3 +530,13 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
 /* Helningskart */
 .helning-info { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 15px; color: var(--tekst); }
 .helning-farge { width: 18px; height: 14px; border-radius: 3px; border: 1px solid #0003; flex: none; }
+
+/* GPS-spor: farger, delte spor og veipunkter */
+.sporfarge { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--farge); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0, 0, 0, 0.12); }
+.deltmerke { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: rgba(30, 136, 229, 0.12); color: #1565c0; font-weight: 600; }
+.fargevalg { display: flex; gap: 10px; padding: 8px 0 2px; }
+.fargeprikk { width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; background: var(--farge); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0, 0, 0, 0.15); cursor: pointer; }
+.fargeprikk.valgt { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tekst); }
+.navnefelt.objektnavn { width: 100%; font-weight: 600; }
+.bildeminiatyr.stort { width: 100%; max-width: 320px; height: 200px; }
+@media (prefers-color-scheme: dark) { .deltmerke { color: #90caf9; background: rgba(144, 202, 249, 0.16); } }
