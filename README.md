@@ -22,6 +22,7 @@ Kilden) og Kartverket.
 - GPS-spor med pause, høydeprofil og GPX-eksport (appen må være åpen mens du sporer på iPhone)
 - Import av GPX-filer fra andre apper (spor, ruter og veipunkter med bilder), med farge, navn og høydeprofil
 - Deling av spor med alle brukere via lagringen i skyen
+- Oversikt over mange spor: søk, utvalg, sortering, mapper, avkrysning for å vise/skjule, og markering av ett spor om gangen med forrige/neste
 - Observasjoner med kategori, notat og bilder, vist som markører i kartet
 - Eksport av observasjoner, bilder og spor som ZIP (GeoJSON, GPX og bilder), som også kan hentes inn igjen
 - Eiendomsoppslag på kommune/gnr/bnr/fnr: viser grensene, areal og lenke til Gårdskart.

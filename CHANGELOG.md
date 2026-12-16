@@ -7,6 +7,30 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.12.0] – 2026-12-16
+
+### Lagt til
+- Bedre oversikt over mange spor i GPS-spor:
+  - Søk i navn, mapper og beskrivelser.
+  - Utvalg: Alle, Mine, Delt og Synlige (med antall).
+  - Sortering: nyeste, eldste, navn eller lengde.
+  - «Vis alle» og «Skjul alle» for sporene i utvalget.
+- Avkrysningsboks på hvert spor for å skru det av og på i kartet.
+- Mapper: legg spor i mapper, skru en hel mappe av og på med én avkrysning,
+  lukk og åpne mapper, og gi dem nytt navn. Lukkede mapper huskes.
+- Markering av ett spor om gangen: trykk på et spor i listen (eller i kartet), så
+  utheves det med gul kant, de andre tones ned, og kartet zoomer til det. Med
+  «Forrige» og «Neste» blar du gjennom sporene ett og ett.
+- «Vis bare dette» skjuler alle andre spor.
+- «Vis i listen» fra sporinfo i kartet.
+
+### Endret
+- Detaljer og handlinger (navn, mappe, farge, høydeprofil, deling, GPX, sletting)
+  vises under det markerte sporet i stedet for på hver rad.
+- «Hold skjermen på» vises under sporingen i stedet for før den.
+- Varighet i lister skrives som «12 min» i stedet for «12:13».
+- «Eksporter alle spor» eksporterer sporene i listen (etter søk og utvalg).
+
 ## [0.11.1] – 2026-12-16
 
 ### Endret
@@ -328,7 +352,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.1...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.1...v0.10.2

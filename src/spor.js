@@ -46,19 +46,34 @@ function brukernavn() {
 }
 
 // ---------- Kartlag ----------
+// Et markert spor tegnes tykkere med en gul glorie og over de andre; når et spor er
+// markert, tones de andre ned så det markerte er lett å se.
+const DEMPET = 0.3;
+function medAlfa(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 const stilBuffer = new Map();
 function stil(f, res) {
   const farge = f.get('farge') || FARGE;
+  const valgt = f.get('valgt');
+  const dempet = f.get('dempet');
   if (f.get('veipunkt')) {
-    // Navnet vises bare når man har zoomet inn (ca. zoom 15+)
-    const navn = res < 5 ? f.get('navn') || '' : '';
-    const nokkel = `p|${farge}|${navn}`;
+    // Navnet vises bare når man har zoomet inn (ca. zoom 15+), og ikke for nedtonede spor
+    const navn = res < 5 && !dempet ? f.get('navn') || '' : '';
+    const nokkel = `p|${farge}|${navn}|${valgt}|${dempet}`;
     if (!stilBuffer.has(nokkel))
       stilBuffer.set(
         nokkel,
         new Style({
+          zIndex: valgt ? 3 : dempet ? 0 : 1,
           // Punktet vises alltid; navn som ville dekket andre navn eller punkter, skjules
-          image: new CircleStyle({ radius: 6, fill: new Fill({ color: farge }), stroke: new Stroke({ color: '#fff', width: 2 }), declutterMode: 'obstacle' }),
+          image: new CircleStyle({
+            radius: valgt ? 7 : 6,
+            fill: new Fill({ color: dempet ? medAlfa(farge, DEMPET) : farge }),
+            stroke: new Stroke({ color: dempet ? `rgba(255,255,255,${DEMPET})` : '#fff', width: 2 }),
+            declutterMode: 'obstacle',
+          }),
           text: navn
             ? new Text({
                 text: navn,
@@ -73,12 +88,27 @@ function stil(f, res) {
     return stilBuffer.get(nokkel);
   }
   const aktiv = f.get('aktiv');
-  const nokkel = `l|${farge}|${aktiv}`;
-  if (!stilBuffer.has(nokkel))
-    stilBuffer.set(nokkel, [
-      new Style({ stroke: new Stroke({ color: '#fff', width: aktiv ? 7 : 6 }) }),
-      new Style({ stroke: new Stroke({ color: farge, width: aktiv ? 4 : 3 }) }),
-    ]);
+  const nokkel = `l|${farge}|${aktiv}|${valgt}|${dempet}`;
+  if (!stilBuffer.has(nokkel)) {
+    let stiler;
+    if (valgt)
+      stiler = [
+        new Style({ zIndex: 2, stroke: new Stroke({ color: 'rgba(255,213,79,0.9)', width: 13 }) }),
+        new Style({ zIndex: 2, stroke: new Stroke({ color: '#fff', width: 8 }) }),
+        new Style({ zIndex: 2, stroke: new Stroke({ color: farge, width: 5 }) }),
+      ];
+    else if (dempet)
+      stiler = [
+        new Style({ zIndex: 0, stroke: new Stroke({ color: `rgba(255,255,255,${DEMPET})`, width: 5 }) }),
+        new Style({ zIndex: 0, stroke: new Stroke({ color: medAlfa(farge, DEMPET + 0.1), width: 2.5 }) }),
+      ];
+    else
+      stiler = [
+        new Style({ zIndex: 1, stroke: new Stroke({ color: '#fff', width: aktiv ? 7 : 6 }) }),
+        new Style({ zIndex: 1, stroke: new Stroke({ color: farge, width: aktiv ? 4 : 3 }) }),
+      ];
+    stilBuffer.set(nokkel, stiler);
+  }
   return stilBuffer.get(nokkel);
 }
 const kilde = new VectorSource();
@@ -86,6 +116,7 @@ map.addLayer(new VectorLayer({ source: kilde, zIndex: 160, style: stil, declutte
 
 // ---------- Data ----------
 let lagrede = []; // ferdige spor (egne, importerte og delte)
+let valgtId = null; // sporet som er markert i listen og i kartet
 let opptak = null; // { spor, vaktId, pauset, segStart }
 let vekkLas = null;
 let holdSkjermPa = true;
@@ -119,6 +150,12 @@ function formaterTid(ms) {
   return h ? `${h} t ${String(m).padStart(2, '0')} min` : `${m}:${String(sek).padStart(2, '0')}`;
 }
 
+/** Varighet i lister: «12 min» eller «1 t 31 min» (ikke m:ss, som kan forveksles med et klokkeslett) */
+function formaterVarighet(ms) {
+  const min = Math.max(1, Math.round(ms / 60000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} t ${String(min % 60).padStart(2, '0')} min`;
+}
+
 function geometri(spor) {
   const linjer = segmenter(spor).map((seg) => seg.map((p) => fromLonLat([p.lon, p.lat])));
   return new MultiLineString(linjer);
@@ -146,7 +183,7 @@ function visISporet(s) {
 function sammendrag(s) {
   const deler = [new Date(s.start).toLocaleDateString('nb', { day: 'numeric', month: 'short', year: 'numeric' })];
   if (s.punkter.length > 1) deler.push(formaterLengde(s.lengde || lengde(s)));
-  if (s.tidForPause) deler.push(formaterTid(s.tidForPause));
+  if (s.tidForPause) deler.push(formaterVarighet(s.tidForPause));
   const n = s.veipunkter?.length || 0;
   if (n) deler.push(n === 1 ? '1 veipunkt' : `${n} veipunkter`);
   return deler.join(' · ');
@@ -155,18 +192,20 @@ function sammendrag(s) {
 function tegn() {
   kilde.clear();
   const nye = [];
+  const valgt = lagrede.some((s) => s.id === valgtId && !s.skjult) ? valgtId : null;
   for (const s of lagrede) {
     if (s.skjult) continue;
     const farge = fargeFor(s);
+    const egenskaper = { farge, valgt: s.id === valgt, dempet: !!valgt && s.id !== valgt };
     if (s.punkter.length >= 2) {
       const f = new Feature(geometri(s));
       f.setId(s.id);
-      f.set('farge', farge);
+      f.setProperties(egenskaper);
       nye.push(f);
     }
     (s.veipunkter || []).forEach((v, i) => {
       const f = new Feature(new Point(fromLonLat([v.lon, v.lat])));
-      f.setProperties({ veipunkt: true, sporId: s.id, indeks: i, navn: v.navn, farge });
+      f.setProperties({ veipunkt: true, sporId: s.id, indeks: i, navn: v.navn, ...egenskaper });
       nye.push(f);
     });
   }
@@ -566,6 +605,250 @@ const fargevalg = (s, etter) =>
     ),
   );
 
+// ---------- Liste: søk, filter, sortering og mapper ----------
+const VISNING = 'skogbrukskart:spor-visning';
+const visning = { filter: 'alle', sortering: 'nyest', lukkede: [] };
+try {
+  Object.assign(visning, JSON.parse(localStorage.getItem(VISNING) || '{}'));
+} catch {
+  /* ugyldig lagret visning */
+}
+const lagreVisning = () => localStorage.setItem(VISNING, JSON.stringify(visning));
+let sok = '';
+const UTEN_MAPPE = 'Uten mappe';
+const FILTRE = [
+  ['alle', 'Alle'],
+  ['mine', 'Mine'],
+  ['delt', 'Delt'],
+  ['synlige', 'Synlige'],
+];
+const SORTERINGER = [
+  ['nyest', 'Nyeste først'],
+  ['eldst', 'Eldste først'],
+  ['navn', 'Navn'],
+  ['lengde', 'Lengst først'],
+];
+const navnSammenlign = (a, b) => a.localeCompare(b, 'nb', { numeric: true, sensitivity: 'base' });
+const SORTER = {
+  nyest: (a, b) => b.start - a.start,
+  eldst: (a, b) => a.start - b.start,
+  navn: (a, b) => navnSammenlign(a.navn, b.navn),
+  lengde: (a, b) => (b.lengde || 0) - (a.lengde || 0),
+};
+
+/** Sporene som passer søk og filter, sortert */
+function filtrert() {
+  const q = sok.trim().toLowerCase();
+  return lagrede
+    .filter((s) => {
+      if (visning.filter === 'mine' && s.delt) return false;
+      if (visning.filter === 'delt' && !s.delt) return false;
+      if (visning.filter === 'synlige' && s.skjult) return false;
+      return !q || `${s.navn} ${s.mappe || ''} ${s.beskrivelse || ''} ${s.delAv || ''}`.toLowerCase().includes(q);
+    })
+    .sort(SORTER[visning.sortering] || SORTER.nyest);
+}
+
+/** Mappene som finnes, i alfabetisk rekkefølge */
+const alleMapper = () => [...new Set(lagrede.map((s) => s.mappe).filter(Boolean))].sort(navnSammenlign);
+
+/** [[mappe, [spor]]] med «Uten mappe» sist */
+function grupper(liste) {
+  const g = new Map();
+  for (const s of liste) {
+    const m = s.mappe || UTEN_MAPPE;
+    if (!g.has(m)) g.set(m, []);
+    g.get(m).push(s);
+  }
+  return [...g].sort(([a], [b]) => (a === UTEN_MAPPE ? 1 : b === UTEN_MAPPE ? -1 : navnSammenlign(a, b)));
+}
+/** Sporene i den rekkefølgen de står i listen (for forrige/neste) */
+const iListen = () => grupper(filtrert()).flatMap(([, l]) => l);
+
+// ---------- Synlighet og markering ----------
+async function settSynlig(liste, synlig) {
+  for (const s of liste) {
+    if (!s.skjult === synlig) continue;
+    s.skjult = !synlig;
+    await lager.lagre(lager.SPOR, s);
+  }
+  if (!synlig && liste.some((s) => s.id === valgtId)) valgtId = null;
+  tegn();
+  renderListe();
+}
+
+/** Viser bare dette sporet i kartet */
+async function visBare(s) {
+  await settSynlig(
+    lagrede.filter((x) => x.id !== s.id),
+    false,
+  );
+  await settSynlig([s], true);
+  velg(s);
+  melding('Bare dette sporet vises. Trykk «Vis alle» for å vise de andre igjen.', 4000);
+}
+
+/** Markerer et spor i listen og i kartet (null fjerner markeringen) */
+function velg(s, { zoom = true, rull = true } = {}) {
+  valgtId = s?.id ?? null;
+  if (s?.skjult) {
+    s.skjult = false;
+    lager.lagre(lager.SPOR, s);
+  }
+  const m = s && (s.mappe || UTEN_MAPPE);
+  if (m && visning.lukkede.includes(m)) {
+    visning.lukkede = visning.lukkede.filter((x) => x !== m);
+    lagreVisning();
+  }
+  tegn();
+  if (s && zoom) visISporet(s);
+  renderListe();
+  if (s && rull) document.querySelector(`#sporpanel [data-id="${CSS.escape(s.id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+/** Markerer forrige (-1) eller neste (1) spor i listen */
+function stegVis(retning) {
+  const l = iListen();
+  if (!l.length) return;
+  const i = l.findIndex((s) => s.id === valgtId);
+  velg(l[i < 0 ? (retning > 0 ? 0 : l.length - 1) : (i + retning + l.length) % l.length]);
+}
+
+// Markeringen fjernes når man trykker i kartet utenfor sporene, eller lukker sporvisningen
+map.on('singleclick', (e) => {
+  if (!valgtId) return;
+  const treff = map.forEachFeatureAtPixel(e.pixel, (f) => f, { layerFilter: (l) => l.getSource() === kilde, hitTolerance: 10 });
+  if (!treff) velg(null, { zoom: false, rull: false });
+});
+const SPORPANELER = ['sporpanel', 'infopanel', 'profilpanel'];
+for (const id of SPORPANELER)
+  vedLukking(id, () => {
+    if (valgtId && !SPORPANELER.includes(apentPanel())) {
+      valgtId = null;
+      tegn();
+    }
+  });
+
+// ---------- Mapper ----------
+async function settMappe(s, mappe) {
+  if (mappe) s.mappe = mappe;
+  else delete s.mappe;
+  await lager.lagre(lager.SPOR, s);
+  renderListe();
+}
+
+function mappevalg(s, etter) {
+  const NY = '\u0000ny';
+  return el(
+    'label',
+    { class: 'mappevalg' },
+    ikon('mappe'),
+    el(
+      'select',
+      {
+        'aria-label': 'Mappe',
+        onchange: async (e) => {
+          let verdi = e.target.value;
+          if (verdi === NY) {
+            verdi = (prompt('Navn på ny mappe:', '') || '').trim();
+            if (!verdi) return (e.target.value = s.mappe || '');
+          }
+          await settMappe(s, verdi);
+          etter?.();
+        },
+      },
+      el('option', { value: '', selected: !s.mappe }, 'Ingen mappe'),
+      alleMapper().map((m) => el('option', { value: m, selected: s.mappe === m }, m)),
+      el('option', { value: NY }, 'Ny mappe …'),
+    ),
+  );
+}
+
+async function giMappeNyttNavn(gammel) {
+  const ny = (prompt(`Nytt navn på mappen «${gammel}»:`, gammel) || '').trim();
+  if (!ny || ny === gammel) return;
+  for (const s of lagrede.filter((x) => x.mappe === gammel)) {
+    s.mappe = ny;
+    await lager.lagre(lager.SPOR, s);
+  }
+  if (visning.lukkede.includes(gammel)) visning.lukkede = visning.lukkede.map((x) => (x === gammel ? ny : x));
+  lagreVisning();
+  renderListe();
+}
+
+// ---------- Detaljer om et spor (i listen og i kartet) ----------
+function sporDetaljer(s, { iPanel, lukk }) {
+  const boks = el('div', { class: 'spordetaljer' });
+  const oppdater = () => {
+    const opphav = [];
+    if (s.importert) opphav.push(`Importert fra ${s.importert.app || 'GPX-fil'}`);
+    if (s.delt) opphav.push(s.delAv ? `Delt med alle av ${s.delAv}` : 'Delt med alle');
+    const navnefelt = el('input', {
+      class: 'navnefelt objektnavn',
+      value: s.navn,
+      'aria-label': 'Navn på sporet',
+      onchange: async (e) => {
+        s.navn = e.target.value.trim() || s.navn;
+        await lager.lagre(lager.SPOR, s);
+        if (!iPanel) renderPanel();
+      },
+    });
+    fyll(
+      boks,
+      navnefelt,
+      s.beskrivelse && el('p', { class: 'liten' }, s.beskrivelse),
+      el('div', { class: 'liten dempet' }, `${sammendrag(s)}${s.punkter.length ? ` · ${s.punkter.length} punkter` : ''}`),
+      opphav.length > 0 && el('div', { class: 'liten dempet' }, opphav.join(' · ')),
+      el('div', { class: 'detaljrad' }, mappevalg(s, oppdater), fargevalg(s, oppdater)),
+      el(
+        'div',
+        { class: 'smaa-knapper' },
+        iPanel && el('button', { class: 'sekundaerknapp liten', onclick: () => visBare(s) }, 'Vis bare dette'),
+        s.punkter.length > 1 &&
+          el('button', { class: 'sekundaerknapp liten', onclick: () => visProfil(sporFeature(s), { tilbake: 'sporpanel', tilbakeTekst: 'Til sporene' }) }, 'Høydeprofil'),
+        el('button', { class: 'sekundaerknapp liten', onclick: async () => (await delMedAlle(s)) && oppdater() }, s.delt ? 'Slutt å dele' : 'Del med alle'),
+        el('button', { class: 'sekundaerknapp liten', onclick: () => eksporter([s]) }, 'GPX'),
+        !iPanel &&
+          el(
+            'button',
+            {
+              class: 'sekundaerknapp liten',
+              onclick: async () => {
+                s.skjult = true;
+                await lager.lagre(lager.SPOR, s);
+                valgtId = null;
+                tegn();
+                renderPanel();
+                lukk();
+                melding('Sporet er skjult. Vis det igjen under GPS-spor.');
+              },
+            },
+            'Skjul',
+          ),
+        !iPanel &&
+          el(
+            'button',
+            {
+              class: 'sekundaerknapp liten',
+              onclick: () => {
+                visPanel('sporpanel', { veksle: false });
+                velg(s, { zoom: false });
+              },
+            },
+            'Vis i listen',
+          ),
+        el(
+          'button',
+          { class: 'sekundaerknapp liten farlig', onclick: async () => (await slettSpor(s)) && (lukk?.(), melding('Sporet er slettet.')) },
+          'Slett',
+        ),
+      ),
+    );
+  };
+  oppdater();
+  return boks;
+}
+
 // ---------- Panel ----------
 let tallboks = null;
 function oppdaterTall() {
@@ -598,48 +881,175 @@ async function eksporter(liste) {
   await delFil(new File([gpx], `${navn}.gpx`, { type: 'application/gpx+xml' }));
 }
 
-function sporRad(s) {
-  const navn = el('input', {
-    class: 'navnefelt',
-    value: s.navn,
-    'aria-label': 'Navn',
-    onchange: async (e) => {
-      s.navn = e.target.value.trim() || s.navn;
-      await lager.lagre(lager.SPOR, s);
-    },
-  });
+/** Én rad i listen: avkrysning for synlighet, farge, navn og sammendrag. Trykk markerer sporet. */
+function sporRad(s, nr, antall) {
+  const valgt = s.id === valgtId;
   return el(
     'li',
-    {},
-    el(
-      'button',
-      {
-        class: 'ikonknapp',
-        'aria-label': s.skjult ? 'Vis i kartet' : 'Skjul i kartet',
-        onclick: async () => {
-          s.skjult = !s.skjult;
-          await lager.lagre(lager.SPOR, s);
-          tegn();
-          renderPanel();
-        },
-      },
-      ikon(s.skjult ? 'oyeAv' : 'oye'),
-    ),
-    el('span', { class: 'sporfarge', style: `--farge:${fargeFor(s)}` }),
+    { class: `sporrad${valgt ? ' valgt' : ''}${s.skjult ? ' skjult' : ''}`, 'data-id': s.id },
     el(
       'div',
       {
-        class: 'tegning-tekst',
+        class: 'sporrad-hoved',
+        role: 'button',
+        tabindex: '0',
+        'aria-expanded': String(valgt),
         onclick: (e) => {
-          if (e.target !== navn) visISporet(s);
+          if (e.target.closest('input')) return;
+          velg(valgt ? null : s, { zoom: !valgt, rull: false });
+        },
+        onkeydown: (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            velg(valgt ? null : s, { zoom: !valgt });
+          }
         },
       },
-      navn,
-      el('span', { class: 'liten dempet' }, sammendrag(s), s.delt && el('span', { class: 'deltmerke' }, s.delAv ? `Delt av ${s.delAv}` : 'Delt')),
+      el('input', {
+        type: 'checkbox',
+        class: 'synlig',
+        checked: !s.skjult,
+        'aria-label': `Vis «${s.navn}» i kartet`,
+        title: s.skjult ? 'Vis i kartet' : 'Skjul i kartet',
+        onclick: (e) => e.stopPropagation(),
+        onchange: (e) => settSynlig([s], e.target.checked),
+      }),
+      el('span', { class: 'sporfarge', style: `--farge:${fargeFor(s)}` }),
+      el(
+        'div',
+        { class: 'sporrad-tekst' },
+        el('span', { class: 'sporrad-navn' }, s.navn),
+        el('span', { class: 'liten dempet' }, sammendrag(s), s.delt && el('span', { class: 'deltmerke' }, s.delAv ? `Delt av ${s.delAv}` : 'Delt')),
+      ),
+      ikon(valgt ? 'opp' : 'ned', 'ikon pil'),
     ),
-    s.punkter.length > 1 && el('button', { class: 'sekundaerknapp liten', onclick: () => visProfil(sporFeature(s), { tilbake: 'sporpanel', tilbakeTekst: 'Til sporene' }) }, 'Profil'),
-    el('button', { class: 'sekundaerknapp liten', onclick: () => eksporter([s]) }, 'GPX'),
-    el('button', { class: 'ikonknapp', 'aria-label': 'Slett', onclick: () => slettSpor(s) }, ikon('kryss')),
+    valgt &&
+      el(
+        'div',
+        { class: 'sporrad-detaljer' },
+        el(
+          'div',
+          { class: 'stegrad' },
+          el('button', { class: 'sekundaerknapp liten', 'aria-label': 'Forrige spor', onclick: () => stegVis(-1) }, ikon('venstre'), 'Forrige'),
+          el('span', { class: 'liten dempet' }, `${nr} av ${antall}`),
+          el('button', { class: 'sekundaerknapp liten', 'aria-label': 'Neste spor', onclick: () => stegVis(1) }, 'Neste', ikon('hoyre')),
+        ),
+        sporDetaljer(s, { iPanel: true, lukk: () => velg(null, { zoom: false }) }),
+      ),
+  );
+}
+
+let listeboks = null;
+/** Tegner bare listen på nytt (så søkefeltet beholder fokus) */
+function renderListe() {
+  if (!listeboks || !listeboks.isConnected) return renderPanel();
+  const liste = filtrert();
+  const grupperte = grupper(liste);
+  const rekkefolge = grupperte.flatMap(([, l]) => l);
+  const nr = (s) => rekkefolge.indexOf(s) + 1;
+  const deler = [];
+  if (!liste.length) deler.push(el('p', { class: 'liten dempet' }, sok ? 'Ingen spor passer søket.' : 'Ingen spor i dette utvalget.'));
+  else if (grupperte.length === 1 && grupperte[0][0] === UTEN_MAPPE)
+    deler.push(el('ul', { class: 'sporliste' }, liste.map((s) => sporRad(s, nr(s), rekkefolge.length))));
+  else
+    for (const [mappe, l] of grupperte) {
+      const lukket = visning.lukkede.includes(mappe) && !l.some((s) => s.id === valgtId);
+      const synlige = l.filter((s) => !s.skjult).length;
+      const boks = el('input', {
+        type: 'checkbox',
+        class: 'synlig',
+        checked: synlige === l.length,
+        'aria-label': `Vis alle i «${mappe}»`,
+        onchange: (e) => settSynlig(l, e.target.checked),
+      });
+      boks.indeterminate = synlige > 0 && synlige < l.length;
+      deler.push(
+        el(
+          'section',
+          { class: 'sporgruppe' },
+          el(
+            'div',
+            { class: 'gruppetopp' },
+            boks,
+            el(
+              'button',
+              {
+                class: 'gruppenavn',
+                'aria-expanded': String(!lukket),
+                onclick: () => {
+                  visning.lukkede = lukket ? visning.lukkede.filter((x) => x !== mappe) : [...visning.lukkede, mappe];
+                  lagreVisning();
+                  renderListe();
+                },
+              },
+              ikon(lukket ? 'hoyre' : 'ned', 'ikon pil'),
+              el('span', {}, mappe),
+              el('span', { class: 'antall' }, synlige === l.length ? String(l.length) : `${synlige} av ${l.length} vises`),
+            ),
+            mappe !== UTEN_MAPPE && el('button', { class: 'lenkeknapp liten', onclick: () => giMappeNyttNavn(mappe) }, 'Endre navn'),
+          ),
+          !lukket && el('ul', { class: 'sporliste' }, l.map((s) => sporRad(s, nr(s), rekkefolge.length))),
+        ),
+      );
+    }
+  fyll(listeboks, deler);
+}
+
+function verktoylinje() {
+  const synligeIUtvalg = () => filtrert();
+  return el(
+    'div',
+    { class: 'sporverktoy' },
+    el('input', {
+      type: 'search',
+      class: 'sporsok',
+      placeholder: 'Søk i spor og mapper',
+      'aria-label': 'Søk i spor',
+      value: sok,
+      oninput: (e) => {
+        sok = e.target.value;
+        renderListe();
+      },
+    }),
+    el(
+      'div',
+      { class: 'filterrad', role: 'group', 'aria-label': 'Utvalg' },
+      FILTRE.map(([id, navn]) =>
+        el(
+          'button',
+          {
+            class: `filterknapp${visning.filter === id ? ' valgt' : ''}`,
+            'aria-pressed': String(visning.filter === id),
+            onclick: () => {
+              visning.filter = id;
+              lagreVisning();
+              renderPanel();
+            },
+          },
+          navn,
+          id !== 'alle' && el('span', { class: 'antall' }, String(lagrede.filter((s) => (id === 'mine' ? !s.delt : id === 'delt' ? s.delt : !s.skjult)).length)),
+        ),
+      ),
+    ),
+    el(
+      'div',
+      { class: 'sorterrad' },
+      el(
+        'select',
+        {
+          'aria-label': 'Sortering',
+          onchange: (e) => {
+            visning.sortering = e.target.value;
+            lagreVisning();
+            renderListe();
+          },
+        },
+        SORTERINGER.map(([id, navn]) => el('option', { value: id, selected: visning.sortering === id }, navn)),
+      ),
+      el('span', { class: 'fyll' }),
+      el('button', { class: 'lenkeknapp liten', onclick: () => settSynlig(synligeIUtvalg(), true) }, 'Vis alle'),
+      el('button', { class: 'lenkeknapp liten', onclick: () => settSynlig(synligeIUtvalg(), false) }, 'Skjul alle'),
+    ),
   );
 }
 
@@ -647,6 +1057,7 @@ function renderPanel() {
   const innhold = $('#sporpanel-innhold');
   if (!innhold || apentPanel() !== 'sporpanel') return;
   tallboks = null;
+  listeboks = null;
   const deler = [];
   if (opptak) {
     tallboks = el('div', { class: 'fliser' });
@@ -663,6 +1074,23 @@ function renderPanel() {
           : el('button', { class: 'sekundaerknapp', onclick: pause }, 'Pause'),
         el('button', { class: 'hovedknapp stoppknapp', onclick: stopp }, 'Stopp og lagre'),
       ),
+      // Under sporingen, der den virker: holder skjermen på så GPS-en ikke stopper
+      'wakeLock' in navigator &&
+        el(
+          'label',
+          { class: 'bryterrad' },
+          el('input', {
+            type: 'checkbox',
+            class: 'bryter',
+            checked: holdSkjermPa,
+            onchange: (e) => {
+              holdSkjermPa = e.target.checked;
+              if (holdSkjermPa) holdVaaken();
+              else slippVaaken();
+            },
+          }),
+          el('span', {}, 'Hold skjermen på', el('span', { class: 'liten dempet blokk' }, 'Nødvendig for at GPS-en skal fortsette på iPhone')),
+        ),
     );
   } else {
     deler.push(
@@ -672,42 +1100,36 @@ function renderPanel() {
         el('button', { class: 'hovedknapp', onclick: startSporing }, 'Start sporing'),
         el('button', { class: 'sekundaerknapp', onclick: visImportveiledning }, 'Importer GPX-fil'),
       ),
-      'wakeLock' in navigator
-        ? el(
-            'label',
-            { class: 'bryterrad' },
-            el('input', { type: 'checkbox', class: 'bryter', checked: holdSkjermPa, onchange: (e) => (holdSkjermPa = e.target.checked) }),
-            el('span', {}, 'Hold skjermen på under sporing', el('span', { class: 'liten dempet blokk' }, 'Nødvendig for at GPS-en skal fortsette på iPhone')),
-          )
-        : el('p', { class: 'liten dempet' }, 'Hold appen åpen og skjermen på mens du sporer. iPhone stopper GPS-en i bakgrunnen.'),
+      el('p', { class: 'liten dempet' }, 'wakeLock' in navigator ? 'Skjermen holdes på under sporingen, så GPS-en ikke stopper.' : 'Hold appen åpen og skjermen på mens du sporer. iPhone stopper GPS-en i bakgrunnen.'),
     );
   }
 
   // Veiledningen øverst når den er bedt om, og under sporingsknappene når det ikke finnes spor ennå
   if (!opptak && visImport) deler.unshift(importkort());
   else if (!opptak && !lagrede.length) deler.push(importkort());
-  const egne = lagrede.filter((s) => !s.delt);
-  const delte = lagrede.filter((s) => s.delt);
-  deler.push(el('h3', {}, 'Mine spor'));
-  if (!egne.length)
-    deler.push(el('p', { class: 'liten dempet' }, 'Ingen lagrede spor ennå. Start en sporing, eller hent inn en GPX-fil som beskrevet over.'));
-  else deler.push(el('ul', { class: 'tegneliste' }, egne.map(sporRad)));
 
-  deler.push(el('h3', {}, 'Delt med alle'));
-  if (delte.length) deler.push(el('ul', { class: 'tegneliste' }, delte.map(sporRad)));
+  deler.push(el('h3', {}, lagrede.length ? `Lagrede spor (${lagrede.length})` : 'Lagrede spor'));
+  if (!lagrede.length) deler.push(el('p', { class: 'liten dempet' }, 'Ingen lagrede spor ennå. Start en sporing, eller hent inn en GPX-fil som beskrevet over.'));
+  else {
+    listeboks = el('div', { class: 'sporlisteboks' });
+    deler.push(
+      verktoylinje(),
+      el('p', { class: 'liten dempet hjelpetekst' }, 'Kryss av for å vise et spor i kartet. Trykk på et spor for å markere det og bla gjennom sporene ett og ett.'),
+      listeboks,
+    );
+  }
   deler.push(
     el(
       'p',
       { class: 'liten dempet' },
       brukernavn()
-        ? delte.length
-          ? 'Delte spor synkroniseres til alle som er logget inn. Trykk på et spor i kartet for å dele eller slutte å dele det.'
-          : 'Ingen delte spor ennå. Trykk på et spor i kartet og velg «Del med alle».'
+        ? 'Delte spor synkroniseres til alle som er logget inn. Marker et spor og velg «Del med alle» for å dele det.'
         : 'Logg inn under «Lagring i skyen» for å dele spor med de andre brukerne og se sporene de har delt.',
     ),
   );
-  if (lagrede.length) deler.push(el('button', { class: 'lenkeknapp', onclick: () => eksporter(lagrede) }, 'Eksporter alle spor (GPX)'));
+  if (lagrede.length) deler.push(el('button', { class: 'lenkeknapp', onclick: () => eksporter(filtrert()) }, 'Eksporter sporene i listen (GPX)'));
   fyll(innhold, deler);
+  if (listeboks) renderListe();
   oppdaterTall();
 }
 
@@ -724,6 +1146,7 @@ async function slettSpor(s) {
   await slettBilder(s);
   await lager.slett(lager.SPOR, s.id);
   lagrede = lagrede.filter((x) => x.id !== s.id);
+  if (valgtId === s.id) valgtId = null;
   tegn();
   renderPanel();
   return true;
@@ -779,56 +1202,12 @@ function veipunktInnhold(s, i, lukk) {
 }
 
 function sporInnhold(s, lukk) {
-  const boks = el('div', {});
-  const navnefelt = el('input', {
-    class: 'navnefelt objektnavn',
-    value: s.navn,
-    'aria-label': 'Navn på sporet',
-    onchange: async (e) => {
-      s.navn = e.target.value.trim() || s.navn;
-      await lager.lagre(lager.SPOR, s);
-      renderPanel();
-    },
-  });
-  function oppdater() {
-    const opphav = [];
-    if (s.importert) opphav.push(`Importert fra ${s.importert.app || 'GPX-fil'}`);
-    if (s.delt) opphav.push(s.delAv ? `Delt med alle av ${s.delAv}` : 'Delt med alle');
-    fyll(
-      boks,
-      navnefelt,
-      s.beskrivelse && el('p', { class: 'liten' }, s.beskrivelse),
-      el('div', { class: 'liten dempet' }, `${sammendrag(s)}${s.punkter.length ? ` · ${s.punkter.length} punkter` : ''}`),
-      opphav.length > 0 && el('div', { class: 'liten dempet' }, opphav.join(' · ')),
-      fargevalg(s, oppdater),
-      el(
-        'div',
-        { class: 'smaa-knapper' },
-        s.punkter.length > 1 &&
-          el('button', { class: 'sekundaerknapp liten', onclick: () => visProfil(sporFeature(s), { tilbake: 'sporpanel', tilbakeTekst: 'Til sporene' }) }, 'Høydeprofil'),
-        el('button', { class: 'sekundaerknapp liten', onclick: async () => (await delMedAlle(s)) && oppdater() }, s.delt ? 'Slutt å dele' : 'Del med alle'),
-        el('button', { class: 'sekundaerknapp liten', onclick: () => eksporter([s]) }, 'GPX'),
-        el(
-          'button',
-          {
-            class: 'sekundaerknapp liten',
-            onclick: async () => {
-              s.skjult = true;
-              await lager.lagre(lager.SPOR, s);
-              tegn();
-              renderPanel();
-              lukk();
-              melding('Sporet er skjult. Vis det igjen under GPS-spor.');
-            },
-          },
-          'Skjul',
-        ),
-        el('button', { class: 'sekundaerknapp liten farlig', onclick: async () => (await slettSpor(s)) && (lukk(), melding('Sporet er slettet.')) }, 'Slett'),
-      ),
-    );
+  // Trykk på et spor i kartet markerer det også
+  if (valgtId !== s.id) {
+    valgtId = s.id;
+    tegn();
   }
-  oppdater();
-  return [boks];
+  return [sporDetaljer(s, { iPanel: false, lukk })];
 }
 
 leggTilKlikkbart({

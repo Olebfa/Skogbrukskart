@@ -548,3 +548,57 @@ a.sekundaerknapp { text-decoration: none; display: inline-block; }
 .importsteg { margin: 8px 0 12px; padding-left: 22px; font-size: 14px; line-height: 1.45; }
 .importsteg li { margin: 6px 0; }
 .importkort .knapperad { margin: 0; }
+
+/* ---------- Liste over mange spor ---------- */
+.sporverktoy { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 6px; }
+.sporsok {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 12px;
+  border: 1px solid var(--linje); border-radius: 10px; background: var(--flate); color: var(--tekst);
+}
+.filterrad { display: flex; gap: 6px; flex-wrap: wrap; }
+.filterknapp {
+  border: 1px solid var(--linje); background: var(--bakgrunn); color: var(--tekst); border-radius: 16px;
+  padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center;
+}
+.filterknapp.valgt { background: var(--aksent); border-color: var(--aksent); color: #fff; }
+.filterknapp .antall { font-size: 12px; opacity: 0.75; }
+.sorterrad { display: flex; align-items: center; gap: 4px; }
+.sorterrad select, .mappevalg select {
+  font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid var(--linje); border-radius: 8px;
+  background: var(--bakgrunn); color: var(--tekst); max-width: 100%;
+}
+.fyll { flex: 1; }
+.lenkeknapp.liten { font-size: 14px; }
+.hjelpetekst { margin: 2px 0 6px; }
+
+.sporliste { list-style: none; padding: 0; margin: 0; }
+.sporrad { border-bottom: 1px solid var(--linje); }
+.sporrad-hoved { display: flex; align-items: center; gap: 10px; padding: 9px 2px; cursor: pointer; border-radius: 10px; }
+.sporrad-hoved:focus-visible { outline: 2px solid var(--aksent); }
+.sporrad.skjult .sporrad-navn, .sporrad.skjult .sporfarge { opacity: 0.45; }
+.sporrad.valgt { border-bottom: 0; }
+.sporrad.valgt .sporrad-hoved { background: rgba(255, 213, 79, 0.28); box-shadow: inset 4px 0 0 #f9a825; padding-left: 10px; }
+.sporrad-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sporrad-navn { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sporrad .pil svg { width: 20px; height: 20px; fill: var(--dempet); }
+input.synlig { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--aksent); cursor: pointer; }
+.sporrad-detaljer { background: var(--flate); border-radius: 0 0 12px 12px; padding: 8px 12px 12px; margin-bottom: 8px; }
+.stegrad { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--linje); margin-bottom: 6px; }
+.stegrad .sekundaerknapp { display: inline-flex; align-items: center; gap: 2px; }
+.stegrad .ikon svg { width: 18px; height: 18px; }
+.detaljrad { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; }
+.mappevalg { display: inline-flex; align-items: center; gap: 6px; padding-top: 8px; }
+.mappevalg .ikon svg { width: 18px; height: 18px; fill: var(--dempet); }
+.spordetaljer .fargevalg { gap: 8px; }
+.spordetaljer .fargeprikk { width: 24px; height: 24px; }
+
+.sporgruppe { margin-top: 8px; }
+.gruppetopp { display: flex; align-items: center; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--linje); }
+.gruppenavn {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 0;
+  font: inherit; font-weight: 700; color: var(--tekst); cursor: pointer; text-align: left;
+}
+.gruppenavn .antall { font-weight: 400; color: var(--dempet); font-size: 13px; margin-left: 6px; }
+.gruppenavn .pil svg { width: 20px; height: 20px; fill: var(--dempet); }
+.sporgruppe .sporliste { padding-left: 8px; }
+.sporrad-detaljer .sekundaerknapp { background: var(--bakgrunn); }
