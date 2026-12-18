@@ -7,6 +7,23 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.13.0] – 2026-12-18
+
+### Lagt til
+- Stigningsklasser i høydeprofilen: linjen og flaten er grønn under 12 %,
+  gul/oransje fra 12 til 18 % og rød over 18 %. Stigningen måles over ca. 20 m
+  og gjelder både opp- og nedover.
+- Forklaring under diagrammet med lengde og andel i hver klasse, og en ny flis
+  «Brattest».
+- Avlesningen i diagrammet viser stigningen der du peker (opp, ned eller flatt).
+- Tabellvisningen har fått en kolonne for stigning.
+- Mens høydeprofilen er åpen, er sporet eller målelinjen farget etter de samme
+  klassene i kartet.
+
+### Endret
+- Høydeprofilen bruker tettere punkter (ca. hver 10. m, opptil 400 punkter), slik
+  at korte, bratte partier kommer med.
+
 ## [0.12.0] – 2026-12-16
 
 ### Lagt til
@@ -352,7 +369,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.12.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.10.2...v0.11.0

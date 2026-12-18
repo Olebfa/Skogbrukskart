@@ -14,6 +14,7 @@ Kilden) og Kartverket.
 - Lagmeny med faner, søk, grupper og styring av aktive lag (rekkefølge, synlighet, tegnforklaring)
 - Trykk i kartet: koordinater, høyde, eiendom (med knapp til Gårdskart) og informasjon fra kartlagene
 - Mål avstand og areal i kartet, med høydeprofil langs linjer. Målingene lagres på enheten.
+- Høydeprofilen markerer stigning under 12 %, 12–18 % og over 18 % i diagrammet og i kartet
 - Historiske flyfoto (Esri Wayback) med skillelinje for å sammenligne med i dag, og lenke til Norge i bilder
 - Trykk på tegnede linjer, GPS-spor og eiendomsgrenser for informasjon og for å fjerne dem
 - Min posisjon (GPS)

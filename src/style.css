@@ -316,6 +316,8 @@ form input {
 .egenskaper th, .egenskaper td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--linje); vertical-align: top; }
 .egenskaper th { color: var(--dempet); font-weight: 500; width: 45%; word-break: break-word; }
 .egenskaper td { word-break: break-word; }
+.tabellvisning .egenskaper th { width: auto; white-space: nowrap; }
+.tabellvisning .egenskaper th:last-child, .tabellvisning .egenskaper td:last-child { text-align: right; }
 .infotekst { white-space: pre-wrap; font-size: 12px; background: var(--flate); padding: 8px; border-radius: 8px; }
 
 /* ---------- Mål og tegn ---------- */
@@ -602,3 +604,22 @@ input.synlig { flex: none; width: 22px; height: 22px; margin: 0; accent-color: v
 .gruppenavn .pil svg { width: 20px; height: 20px; fill: var(--dempet); }
 .sporgruppe .sporliste { padding-left: 8px; }
 .sporrad-detaljer .sekundaerknapp { background: var(--bakgrunn); }
+
+/* Høydeprofil farget etter stigning: under 12 %, 12–18 %, over 18 % */
+:root { --stig0: #2e9d4f; --stig1: #f2a516; --stig2: #d7301f; }
+@media (prefers-color-scheme: dark) { :root { --stig0: #3c9f62; --stig1: #cf9019; --stig2: #d9405f; } }
+.profil .profillinje.kl0 { stroke: var(--stig0); }
+.profil .profillinje.kl1 { stroke: var(--stig1); stroke-width: 2.5; }
+.profil .profillinje.kl2 { stroke: var(--stig2); stroke-width: 3; }
+.profil .profilflate.kl0 { fill: var(--stig0); fill-opacity: 0.16; }
+.profil .profilflate.kl1 { fill: var(--stig1); fill-opacity: 0.3; }
+.profil .profilflate.kl2 { fill: var(--stig2); fill-opacity: 0.3; }
+.stigningsmerke { display: inline-block; width: 14px; height: 6px; border-radius: 3px; vertical-align: middle; }
+.stigningsmerke.kl0 { background: var(--stig0); }
+.stigningsmerke.kl1 { background: var(--stig1); }
+.stigningsmerke.kl2 { background: var(--stig2); }
+.stigningsforklaring { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; gap: 4px; font-size: 14px; }
+.stigningsforklaring li { display: flex; align-items: center; gap: 8px; }
+.stigningsforklaring .stigningsmerke { width: 22px; height: 8px; border-radius: 4px; }
+.stigningsnavn { font-weight: 600; min-width: 84px; }
+.stigningslengde { color: var(--dempet); font-variant-numeric: tabular-nums; }
