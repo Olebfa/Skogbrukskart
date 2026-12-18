@@ -623,3 +623,20 @@ input.synlig { flex: none; width: 22px; height: 22px; margin: 0; accent-color: v
 .stigningsforklaring .stigningsmerke { width: 22px; height: 8px; border-radius: 4px; }
 .stigningsnavn { font-weight: 600; min-width: 84px; }
 .stigningslengde { color: var(--dempet); font-variant-numeric: tabular-nums; }
+
+/* Justerbare stigningsgrenser i høydeprofilen */
+.stigningsvalg { margin-top: 8px; }
+.stigningsvalg summary { color: var(--aksent); cursor: pointer; padding: 6px 0; }
+.stigningsvalg-innhold { display: grid; gap: 8px; padding: 4px 0 8px; }
+.stigningsvalg-innhold label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }
+.stigningsvalg-innhold input, .stigningsvalg-innhold select {
+  font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--linje); border-radius: 8px;
+  background: var(--bakgrunn); color: inherit;
+}
+.stigningsvalg-innhold input { width: 5.5em; text-align: right; }
+.stigningsvalg-innhold .medenhet { display: inline-flex; align-items: center; gap: 4px; }
+.stigningsvalg-innhold .feiltekst { color: #c62828; min-height: 0; }
+.stigningsvalg-innhold .feiltekst:empty { display: none; }
+.stigningsvalg-innhold p { margin: 0; }
+.stigningsvalg-innhold .lenkeknapp { justify-self: start; padding-left: 0; }
+@media (prefers-color-scheme: dark) { .stigningsvalg-innhold .feiltekst { color: #ff8a80; } }

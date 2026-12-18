@@ -7,6 +7,16 @@ følger [semantisk versjonering](https://semver.org/lang/no/):
 
 ## [Ikke utgitt]
 
+## [0.14.0] – 2026-12-18
+
+### Lagt til
+- Justerbare stigningsgrenser i høydeprofilen: under «Juster grensene» kan du
+  endre nedre og øvre grense (standard 12 % og 18 %) og hvor langt stigningen
+  måles over (10, 20, 30 eller 50 m). Diagrammet, forklaringen, tabellen og
+  linjen i kartet oppdateres med en gang.
+- Innstillingene huskes på enheten og gjelder alle høydeprofiler. «Tilbake til
+  12 % og 18 %, 20 m» setter dem tilbake.
+
 ## [0.13.0] – 2026-12-18
 
 ### Lagt til
@@ -369,7 +379,8 @@ Første prototyp.
 - Feilsøkingsdel i lagpanelet.
 - Navigering med fingrene: dra, knip for zoom, vri for å rotere, kompass.
 
-[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.13.0...HEAD
+[Ikke utgitt]: https://github.com/Olebfa/Skogbrukskart/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/Olebfa/Skogbrukskart/compare/v0.11.0...v0.11.1

@@ -64,23 +64,67 @@ export function provepunkter(geom) {
 }
 
 // ---------- Stigning ----------
-// Strekningene deles i tre klasser etter stigning (opp eller ned): under 12 %,
-// 12–18 % og over 18 %. Fargene er sjekket for fargeblindhet; i kartet brukes
-// de lyse fargene, siden bakgrunnskartet alltid er lyst.
-export const GRENSER = [12, 18];
-export const STIGNINGSKLASSER = [
-  { navn: 'Under 12 %', kort: 'slakt', farge: '#2e9d4f' },
-  { navn: '12–18 %', kort: 'bratt', farge: '#f2a516' },
-  { navn: 'Over 18 %', kort: 'svært bratt', farge: '#d7301f' },
-];
-export const klasseForStigning = (prosent) => (Math.abs(prosent) < GRENSER[0] ? 0 : Math.abs(prosent) < GRENSER[1] ? 1 : 2);
-const MAALELENGDE = 20; // m – stigningen måles over minst så langt, så små ujevnheter ikke gir utslag
+// Strekningene deles i tre klasser etter stigning (opp eller ned): slakt, bratt og
+// svært bratt. Grensene (standard 12 % og 18 %) og målelengden kan justeres og huskes
+// på enheten. Fargene er sjekket for fargeblindhet; i kartet brukes de lyse fargene,
+// siden bakgrunnskartet alltid er lyst.
+export const STANDARD_STIGNING = Object.freeze({ grenser: [12, 18], maalelengde: 20 });
+export const MAALELENGDER = [10, 20, 30, 50];
+const STIGNINGSNOKKEL = 'skogbrukskart:stigning';
+const FARGER = ['#2e9d4f', '#f2a516', '#d7301f'];
+
+/** Gyldige innstillinger, eller null: to stigende grenser mellom 1 og 100 %, og en kjent målelengde */
+export function gyldigStigning(v) {
+  const g = (v?.grenser || []).map(Number);
+  const m = Number(v?.maalelengde);
+  if (g.length !== 2 || !g.every((x) => Number.isFinite(x) && x >= 1 && x <= 100) || g[0] >= g[1]) return null;
+  if (!MAALELENGDER.includes(m)) return null;
+  return { grenser: g, maalelengde: m };
+}
+
+let stigningsvalg = (() => {
+  try {
+    return gyldigStigning(JSON.parse(localStorage.getItem(STIGNINGSNOKKEL))) || { ...STANDARD_STIGNING };
+  } catch {
+    return { ...STANDARD_STIGNING };
+  }
+})();
+
+export const stigningsinnstillinger = () => ({ grenser: [...stigningsvalg.grenser], maalelengde: stigningsvalg.maalelengde });
+
+/** Lagrer nye innstillinger; returnerer false hvis de er ugyldige */
+export function settStigningsinnstillinger(v) {
+  const g = gyldigStigning(v);
+  if (!g) return false;
+  stigningsvalg = g;
+  try {
+    localStorage.setItem(STIGNINGSNOKKEL, JSON.stringify(g));
+  } catch {
+    /* privat modus o.l. */
+  }
+  return true;
+}
+
+const pst = (x) => String(x).replace('.', ',');
+/** Klassene med navn etter gjeldende grenser */
+export function stigningsklasser(grenser = stigningsvalg.grenser) {
+  const [a, b] = grenser.map(pst);
+  return [
+    { navn: `Under ${a} %`, kort: 'slakt', farge: FARGER[0] },
+    { navn: `${a}–${b} %`, kort: 'bratt', farge: FARGER[1] },
+    { navn: `Over ${b} %`, kort: 'svært bratt', farge: FARGER[2] },
+  ];
+}
+export function klasseForStigning(prosent, grenser) {
+  const [a, b] = Array.isArray(grenser) ? grenser : stigningsvalg.grenser;
+  return Math.abs(prosent) < a ? 0 : Math.abs(prosent) < b ? 1 : 2;
+}
 
 /**
  * Stigning i % for hvert strekk mellom to punkter (fortegn: + opp, − ned), målt over
- * minst MAALELENGDE rundt strekket. Strekk mellom delene i et spor (pauser) får null.
+ * minst maalelengde meter rundt strekket. Strekk mellom delene i et spor (pauser) får null.
  */
-export function stigninger(data) {
+export function stigninger(data, maalelengde = stigningsvalg.maalelengde) {
   const ut = [];
   for (let i = 0; i < data.length - 1; i++) {
     if (data[i].del !== data[i + 1].del) {
@@ -90,7 +134,7 @@ export function stigninger(data) {
     let a = i;
     let b = i + 1;
     // Utvid vinduet til begge sider (innenfor samme del) til det er langt nok
-    while (data[b].avstand - data[a].avstand < MAALELENGDE) {
+    while (data[b].avstand - data[a].avstand < maalelengde) {
       const kanBak = a > 0 && data[a - 1].del === data[i].del;
       const kanFrem = b < data.length - 1 && data[b + 1].del === data[i].del;
       if (!kanBak && !kanFrem) break;
@@ -142,7 +186,7 @@ map.addLayer(
     zIndex: 305,
     style: (f) => [
       new Style({ stroke: new Stroke({ color: '#fff', width: 8, lineCap: 'butt' }) }),
-      new Style({ stroke: new Stroke({ color: STIGNINGSKLASSER[f.get('klasse')].farge, width: 5, lineCap: 'butt' }) }),
+      new Style({ stroke: new Stroke({ color: FARGER[f.get('klasse')], width: 5, lineCap: 'butt' }) }),
     ],
   }),
 );
@@ -229,68 +273,143 @@ export async function visProfil(feature, { tilbake = 'malepanel', tilbakeTekst =
   }
   const s = statistikk(data);
   const lengde = getLength(geom);
-  const stig = stigninger(data);
-  const fordeling = klassefordeling(data, stig);
-  tegnIKartet(data, stig);
-  const malt = fordeling.lengder.reduce((a, b) => a + b, 0) || 1;
-
   const flis = (etikett, verdi) => el('div', { class: 'flis' }, el('div', { class: 'liten dempet' }, etikett), el('div', { class: 'flistall' }, verdi));
-  const avlesning = el('div', { class: 'avlesning liten', 'aria-live': 'polite' }, 'Dra over diagrammet for å lese av');
+  const resultat = el('div', { class: 'profilresultat' });
+  const tillegg = el('div', {});
 
-  fyll(innhold, 
-    topp(),
-    el(
-      'div',
-      { class: 'fliser' },
-      flis('Lengde', formaterLengde(lengde)),
-      flis('Stigning', `${tall(s.opp)} m`),
-      flis('Fall', `${tall(s.ned)} m`),
-      flis('Lavest', `${tall(s.min)} moh.`),
-      flis('Høyest', `${tall(s.maks)} moh.`),
-      flis('Brattest', prosent(fordeling.brattest)),
-    ),
-    avlesning,
-    diagram(data, lengde, avlesning, stig),
-    el(
-      'ul',
-      { class: 'stigningsforklaring', 'aria-label': 'Stigning langs linjen' },
-      STIGNINGSKLASSER.map((k, i) =>
-        el(
-          'li',
-          {},
-          el('span', { class: `stigningsmerke kl${i}` }),
-          el('span', { class: 'stigningsnavn' }, k.navn),
-          el('span', { class: 'stigningslengde' }, `${formaterLengde(fordeling.lengder[i])} · ${tall((fordeling.lengder[i] / malt) * 100)} %`),
+  // Tegner alt som avhenger av stigningsinnstillingene. Kalles på nytt når de endres.
+  const tegn = () => {
+    const { maalelengde } = stigningsinnstillinger();
+    const stig = stigninger(data);
+    const fordeling = klassefordeling(data, stig);
+    const malt = fordeling.lengder.reduce((x, y) => x + y, 0) || 1;
+    tegnIKartet(data, stig);
+    const avlesning = el('div', { class: 'avlesning liten', 'aria-live': 'polite' }, 'Dra over diagrammet for å lese av');
+    const tabellApen = tillegg.querySelector('details.tabellvisning')?.open ?? false;
+    fyll(
+      resultat,
+      el(
+        'div',
+        { class: 'fliser' },
+        flis('Lengde', formaterLengde(lengde)),
+        flis('Stigning', `${tall(s.opp)} m`),
+        flis('Fall', `${tall(s.ned)} m`),
+        flis('Lavest', `${tall(s.min)} moh.`),
+        flis('Høyest', `${tall(s.maks)} moh.`),
+        flis('Brattest', prosent(fordeling.brattest)),
+      ),
+      avlesning,
+      diagram(data, lengde, avlesning, stig),
+      el(
+        'ul',
+        { class: 'stigningsforklaring', 'aria-label': 'Stigning langs linjen' },
+        stigningsklasser().map((k, i) =>
+          el(
+            'li',
+            {},
+            el('span', { class: `stigningsmerke kl${i}` }),
+            el('span', { class: 'stigningsnavn' }, k.navn),
+            el('span', { class: 'stigningslengde' }, `${formaterLengde(fordeling.lengder[i])} · ${tall((fordeling.lengder[i] / malt) * 100)} %`),
+          ),
         ),
       ),
-    ),
-    el(
-      'details',
-      { class: 'tabellvisning' },
-      el('summary', {}, 'Vis som tabell'),
+    );
+    fyll(
+      tillegg,
       el(
-        'table',
-        { class: 'egenskaper' },
-        el('thead', {}, el('tr', {}, el('th', {}, 'Avstand'), el('th', {}, 'Høyde'), el('th', {}, 'Stigning'))),
+        'details',
+        { class: 'tabellvisning', open: tabellApen || undefined },
+        el('summary', {}, 'Vis som tabell'),
         el(
-          'tbody',
-          {},
-          tynn(data.map((d, i) => ({ ...d, stigning: stigningIPunkt(stig, i) })), 30).map((d) =>
-            el(
-              'tr',
-              {},
-              el('td', {}, formaterLengde(d.avstand)),
-              el('td', {}, `${tall(d.z)} moh.`),
-              el('td', {}, d.stigning == null ? '–' : `${d.stigning < 0 ? '−' : ''}${prosent(d.stigning)}`),
+          'table',
+          { class: 'egenskaper' },
+          el('thead', {}, el('tr', {}, el('th', {}, 'Avstand'), el('th', {}, 'Høyde'), el('th', {}, 'Stigning'))),
+          el(
+            'tbody',
+            {},
+            tynn(data.map((d, i) => ({ ...d, stigning: stigningIPunkt(stig, i) })), 30).map((d) =>
+              el(
+                'tr',
+                {},
+                el('td', {}, formaterLengde(d.avstand)),
+                el('td', {}, `${tall(d.z)} moh.`),
+                el('td', {}, d.stigning == null ? '–' : `${d.stigning < 0 ? '−' : ''}${prosent(d.stigning)}`),
+              ),
             ),
           ),
         ),
       ),
-    ),
+      el(
+        'p',
+        { class: 'liten dempet' },
+        `Høyder fra Kartverket (${data.length} punkter langs linjen). Stigningen måles over ca. ${maalelengde} m og gjelder både opp- og nedover. Linjen i kartet er farget på samme måte.`,
+      ),
+    );
+  };
+
+  fyll(innhold, topp(), resultat, stigningsvalgSkjema(tegn), tillegg);
+  tegn();
+}
+
+/** Skjema for grensene og målelengden. Endringer lagres og tegnes med en gang. */
+function stigningsvalgSkjema(vedEndring) {
+  const v = stigningsinnstillinger();
+  const tallfelt = (verdi, etikett) =>
+    el('input', { type: 'number', inputmode: 'decimal', min: '1', max: '100', step: '0.5', value: String(verdi), 'aria-label': etikett });
+  const nedre = tallfelt(v.grenser[0], 'Nedre grense i prosent');
+  const ovre = tallfelt(v.grenser[1], 'Øvre grense i prosent');
+  const lengdevalg = el(
+    'select',
+    { 'aria-label': 'Målelengde' },
+    MAALELENGDER.map((m) => el('option', { value: String(m), selected: m === v.maalelengde || undefined }, `${m} m`)),
+  );
+  const melding = el('div', { class: 'liten feiltekst', role: 'alert' });
+  const tilbakestill = el('button', { type: 'button', class: 'lenkeknapp' }, 'Tilbake til 12 % og 18 %, 20 m');
+
+  const visTilbakestill = () => {
+    const n = stigningsinnstillinger();
+    const standard = n.grenser[0] === STANDARD_STIGNING.grenser[0] && n.grenser[1] === STANDARD_STIGNING.grenser[1] && n.maalelengde === STANDARD_STIGNING.maalelengde;
+    tilbakestill.hidden = standard;
+  };
+  const bruk = () => {
+    const tall2 = (f) => Number(String(f.value).replace(',', '.'));
+    const forslag = { grenser: [tall2(nedre), tall2(ovre)], maalelengde: Number(lengdevalg.value) };
+    if (nedre.value === '' || ovre.value === '') {
+      melding.textContent = 'Fyll inn begge grensene.';
+      return;
+    }
+    if (!settStigningsinnstillinger(forslag)) {
+      melding.textContent =
+        forslag.grenser[0] >= forslag.grenser[1] ? 'Den nedre grensen må være lavere enn den øvre.' : 'Grensene må være mellom 1 og 100 %.';
+      return;
+    }
+    melding.textContent = '';
+    visTilbakestill();
+    vedEndring();
+  };
+  for (const f of [nedre, ovre]) f.addEventListener('input', bruk);
+  lengdevalg.addEventListener('change', bruk);
+  tilbakestill.addEventListener('click', () => {
+    nedre.value = String(STANDARD_STIGNING.grenser[0]);
+    ovre.value = String(STANDARD_STIGNING.grenser[1]);
+    lengdevalg.value = String(STANDARD_STIGNING.maalelengde);
+    bruk();
+  });
+  visTilbakestill();
+
+  return el(
+    'details',
+    { class: 'stigningsvalg' },
+    el('summary', {}, 'Juster grensene'),
     el(
-      'p',
-      { class: 'liten dempet' },
-      `Høyder fra Kartverket (${data.length} punkter langs linjen). Stigningen måles over ca. ${MAALELENGDE} m og gjelder både opp- og nedover. Linjen i kartet er farget på samme måte.`,
+      'div',
+      { class: 'stigningsvalg-innhold' },
+      el('label', {}, el('span', {}, 'Nedre grense'), el('span', { class: 'medenhet' }, nedre, ' %')),
+      el('label', {}, el('span', {}, 'Øvre grense'), el('span', { class: 'medenhet' }, ovre, ' %')),
+      el('label', {}, el('span', {}, 'Mål stigningen over'), lengdevalg),
+      melding,
+      el('p', { class: 'liten dempet' }, 'Grensene huskes på denne enheten og gjelder alle høydeprofiler. Kort målelengde viser korte kneiker, lang målelengde jevner ut ujevnheter i høydedataene.'),
+      tilbakestill,
     ),
   );
 }
